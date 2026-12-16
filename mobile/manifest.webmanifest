@@ -1,0 +1,9 @@
+{
+  "name": "It's cooking",
+  "short_name": "Dinner Swarm",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#2a0811",
+  "theme_color": "#3b0d1a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
