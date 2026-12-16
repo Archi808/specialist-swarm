@@ -196,12 +196,12 @@ All JSON is snake_case. Guest names are the join key everywhere. The host is alw
 
 ```json
 {
-  "name": "Elira",
+  "name": "Emily",
   "diet": ["vegan"],
   "allergies": [],
   "vibe": "needs care",
-  "tensions": ["Marko"],
-  "bonds": ["Dea"],
+  "tensions": ["Mike"],
+  "bonds": ["Jess"],
   "notes": "Just got dumped.",
   "is_host": false
 }
@@ -218,21 +218,21 @@ All JSON is snake_case. Guest names are the join key everywhere. The host is alw
   "draft_version": 1,
   "final_call": false,
   "approvals": {
-    "chef":          { "status": "blocker", "reason": "Puff pastry on the shopping list contains butter. Elira is vegan.", "limit": "allergy", "draft_version": 1 },
+    "chef":          { "status": "blocker", "reason": "Puff pastry on the shopping list contains butter. Emily is vegan.", "limit": "allergy", "draft_version": 1 },
     "seating":       { "status": "approve", "reason": "", "limit": null, "draft_version": 1 },
     "scheduler":     { "status": "approve", "reason": "", "limit": null, "draft_version": 1 },
     "budget":        { "status": "approve", "reason": "", "limit": null, "draft_version": 1 },
     "entertainment": { "status": "pending", "reason": "", "limit": null, "draft_version": 1 }
   },
-  "blockers": [ { "agent": "chef", "reason": "Puff pastry on the shopping list contains butter. Elira is vegan.", "limit": "allergy", "draft_version": 1, "resolved": false } ],
+  "blockers": [ { "agent": "chef", "reason": "Puff pastry on the shopping list contains butter. Emily is vegan.", "limit": "allergy", "draft_version": 1, "resolved": false } ],
   "constraints": { "guest_count": 8, "budget_eur": 120, "ovens": 1, "cook_skill": "mediocre", "day": "Saturday", "arrival_time": "19:00" },
-  "theme": { "name": "1920s Paris", "tagline": "...", "roles": [ { "guest": "Elira", "role": "The jazz singer", "hint": "..." } ] },
+  "theme": { "name": "1920s Paris", "tagline": "...", "roles": [ { "guest": "Emily", "role": "The jazz singer", "hint": "..." } ] },
   "menu": [ { "course": "main", "dish": "Mushroom Wellington", "description": "...", "key_ingredients": ["mushrooms", "vegan puff pastry", "chestnuts"], "difficulty": 3, "prep_ahead": "Make the duxelles the day before.", "dietary_tags": ["vegan"] } ],
-  "vetoes": [ { "target": "Beef Wellington", "reason": "Elira is vegan.", "resolved": true } ],
+  "vetoes": [ { "target": "Beef Wellington", "reason": "Emily is vegan.", "resolved": true } ],
   "wine": [ { "course": "main", "wine": "Light Pinot Noir", "bottles": 3, "price_per_bottle": 9.0, "non_alcoholic": "Sparkling elderflower" } ],
   "seating": { "seats": [ { "position": 0, "guest": "Host", "reason": "Head of the table, nearest the kitchen." } ] },
-  "topics": { "Gent": { "opener": "...", "ask": ["the hiking trip"], "avoid": ["how's work"] } },
-  "icebreakers": [ { "pair": ["Elira", "Dea"], "prompt": "..." } ],
+  "topics": { "Greg": { "opener": "...", "ask": ["the hiking trip"], "avoid": ["how's work"] } },
+  "icebreakers": [ { "pair": ["Emily", "Jess"], "prompt": "..." } ],
   "timeline": [ { "day": "day_of", "time": "19:05", "category": "cooking", "task": "Wellington into the oven", "resource": "oven", "duration_min": 45, "alarm": true, "coach": "Wellington in now. Set 45 minutes." } ],
   "shopping": {
     "items": [ { "item": "Chestnut mushrooms", "qty": 1.2, "unit": "kg", "aisle": "Produce", "store": "Supermarket", "unit_price": 6.0, "price": 7.2, "in_price_table": true } ],
@@ -240,7 +240,7 @@ All JSON is snake_case. Guest names are the join key everywhere. The host is alw
   },
   "playlist": [ { "act": "arrival", "title": "Bossa nova welcome", "genre": "bossa nova", "tracks": [ { "title": "...", "artist": "..." } ], "lighting": "Warm, 70%." } ],
   "toast": "",
-  "memory_notes": ["You served Elira the lentil curry last time, so not again."],
+  "memory_notes": ["You served Emily the lentil curry last time, so not again."],
   "rulings": ["Mushroom Wellington for everyone."]
 }
 ```
@@ -286,8 +286,8 @@ SAY: Beef Wellington. The boss will be impressed.
 A verdict (answer to a draft card):
 
 ```
-SAY: Blocker. That pastry has butter in it and Elira is vegan.
-{"verdict": "blocker", "limit": "allergy", "reason": "Puff pastry on the shopping list contains butter. Elira is vegan."}
+SAY: Blocker. That pastry has butter in it and Emily is vegan.
+{"verdict": "blocker", "limit": "allergy", "reason": "Puff pastry on the shopping list contains butter. Emily is vegan."}
 ```
 
 ```
@@ -320,13 +320,13 @@ Every message to a specialist starts with `SAY: <one-line summary>`. A draft mes
 
 ```
 DRAFT v1 - reply "approve" or "blocker: <reason>". Only allergies, budget, oven time and known tensions can block. Taste never blocks.
-GUESTS: Elira (vegan); Marko x Arben (tension); ...
+GUESTS: Emily (vegan); Mike x Brian (tension); ...
 MENU: starter ... [ingredients]; main ... [ingredients]; dessert ... [ingredients]
 DRINKS: ...
 BUDGET: EUR 104 of 120
 OVEN/HOB: 19:05-19:50 oven Wellington; 19:20-19:30 hob soup; ...
 KEY TIMES: guests 19:00, starter 19:30, main 20:00, dessert 20:45
-SEATING (clockwise): Host, Boss, Lina, Gent, Arben, Dea, Elira, Marko
+SEATING (clockwise): Host, Boss, Lauren, Greg, Brian, Jess, Emily, Mike
 SHOPPING FLAGS: items relevant to diets, e.g. puff pastry (butter)
 ```
 
@@ -357,7 +357,7 @@ FeedEvent:
   "phase": "review",
   "from": "chef",
   "to": "maitre",
-  "text": "Blocker. That pastry has butter in it and Elira is vegan.",
+  "text": "Blocker. That pastry has butter in it and Emily is vegan.",
   "round": 4,
   "draft_version": 1
 }
@@ -383,7 +383,7 @@ Base `http://localhost:8787`. Bodies are JSON unless noted.
 | `GET /api/runs/{run_id}/pdf` | | `200 application/pdf` with `Content-Disposition: attachment; filename="party-plan.pdf"` when ready; otherwise `404 { "status": "building" \| "failed" \| "print_only" \| "none" }` |
 | `POST /api/live/fix` | `{ "problem": "the sauce split", "run_id": "r_ab12" }` | `{ "fix": "..." }` (model call with 8 s timeout, canned answer on timeout) |
 
-`PastDinner`: `{ "date": "2026-10-03", "guests": ["Elira","Dea","Marko"], "served": ["Lentil curry","Baklava"], "hits": ["Baklava vanished"], "misses": ["Curry too spicy for Dea"], "clicked": [["Elira","Dea"]], "notes": "Marko and Arben argued about football." }`
+`PastDinner`: `{ "date": "2026-10-03", "guests": ["Emily","Jess","Mike"], "served": ["Lentil curry","Baklava"], "hits": ["Baklava vanished"], "misses": ["Curry too spicy for Jess"], "clicked": [["Emily","Jess"]], "notes": "Mike and Brian argued about football." }`
 
 ### TypeScript interfaces between packages
 
@@ -481,7 +481,7 @@ Shared rules in every specialist prompt: reply only in the two formats of sectio
 
 ### How each feature maps
 
-- **Theme roulette:** Surprise Me posts `theme: "roulette"`; the server picks from `data/themes.json` (Albanian village night, 1920s Paris, murder mystery). Entertainment writes the roles; Chef and Seating are told the theme. UI shows a spin, then the theme banner and a role on each guest card. Clicking it on an approved plan starts a new live run with the same brief.
+- **Theme roulette:** Surprise Me posts `theme: "roulette"`; the server picks from `data/themes.json` (Southern barbecue night, 1920s Paris, murder mystery). Entertainment writes the roles; Chef and Seating are told the theme. UI shows a spin, then the theme banner and a role on each guest card. Clicking it on an approved plan starts a new live run with the same brief.
 - **Party memory:** `data/memory.json` holds one hand-seeded `PastDinner`, included in the brief and shown as a "Last time" card. `memory_notes` prove the plan used it.
 - **Price table:** `data/prices.json`, about 60 items, in the brief for Chef and Budget.
 - **Playlist:** a mock streaming-service card. No external API.
@@ -573,10 +573,10 @@ Shared rules for every builder:
 
 - Depends on: section 2 shapes, section 3, and "Demo beats" below.
 - Build:
-  - `data/prices.json` (about 60 items covering common dinner-party ingredients, standard and vegan puff pastry, wines, elderflower), `data/memory.json` (one dinner where Elira got the lentil curry), `data/themes.json`, `data/sample_brief.txt` (the extended brief).
+  - `data/prices.json` (about 60 items covering common dinner-party ingredients, standard and vegan puff pastry, wines, elderflower), `data/memory.json` (one dinner where Emily got the lentil curry), `data/themes.json`, `data/sample_brief.txt` (the extended brief).
   - `fixtures/demo_run.jsonl`, a **build and test tool, never shown on stage**: the whole flow as real envelopes with realistic `t` values, a `plan` snapshot after every report and verdict:
     1. `run_status`, `guests`, brief to all.
-    2. Five reports: Chef proposes beef Wellington with a separate vegan plate for Elira; Budget gives EUR 15 a head and a EUR 40 ceiling for the main; Scheduler gives the evening skeleton and "one oven, one slot, 19:05 to 19:50"; Seating gives the chart and cards; Entertainment gives the three acts.
+    2. Five reports: Chef proposes beef Wellington with a separate vegan plate for Emily; Budget gives EUR 15 a head and a EUR 40 ceiling for the main; Scheduler gives the evening skeleton and "one oven, one slot, 19:05 to 19:50"; Seating gives the chart and cards; Entertainment gives the three acts.
     3. Clash (beef breaks the budget, two mains break the oven slot), follow-up to Chef, mushroom Wellington for everyone, ruling, then Budget and Scheduler sent the ruled menu and replying (EUR 104; full schedule).
     4. Draft v1 to all. Seating, Scheduler and Budget approve. Entertainment approves with a taste remark. Chef blocks (`allergy`): the shopping list has standard puff pastry with butter.
     5. Revise: Budget sent back, swaps to vegan puff pastry, EUR 106, EUR 14 to spare.
@@ -586,7 +586,7 @@ Shared rules for every builder:
   - Rewrite of `dinner-party-swarm-plan.txt`:
     1. Headline and section 2: maître d' plus five specialists (Chef, Seating, Scheduler, Budget, Entertainment) with what each absorbed. Remove the Chaos Agent, Diet Restriction Agent, Sommelier, Conversation Curator, Kitchen Clock and Accountant as separate agents.
     2. Section 1: the seven steps replace the current six. Note the five-draft cap and that only allergies, budget, oven time and known tensions block. Replace the repo note about Python scripts with "built on Bun + TypeScript; the repo's Python scripts are reference only".
-    3. Section 3: remove `gluten-free wife?`; extend the sample brief with "Dea is Elira's best friend. Gent's startup just failed and Lina is the only one he's told."
+    3. Section 3: remove `gluten-free wife?`; extend the sample brief with "Jess is Emily's best friend. Greg's startup just failed and Lauren is the only one he's told."
     4. Section 4: "Kitchen timeline" becomes "Evening schedule" (shopping and prep the day before through wind-down); add "Party plan PDF" as the delivery.
     5. Section 5: sample feed rewritten to match the fixture, with consistent times (guests 19:00, Wellington in 19:05, starter 19:30, Wellington out 19:50, served 20:00, dessert 20:45). Label it "illustrative; the real feed is live".
     6. Section 6: remove Chaos drills; add "Approve or block" (the board) and "Party plan PDF". Keep live mode, party memory, live feed, theme roulette.

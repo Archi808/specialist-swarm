@@ -111,21 +111,21 @@ they clash with and who they click with. Any brief works, not only this
 one: a missing budget or a missing name is filled with a default.
 
 Sample brief:
-  "8 people Saturday, me included. Elira is vegan and just got dumped.
-  Marko and Arben don't talk since the football argument. My boss is
-  coming, so I want to impress. Dea is Elira's best friend. Gent's startup
-  just failed and Lina is the only one he's told. Budget EUR 120. I have
+  "8 people Saturday, me included. Emily is vegan and just got dumped.
+  Mike and Brian don't talk since the football argument. My boss is
+  coming, so I want to impress. Jess is Emily's best friend. Greg's startup
+  just failed and Lauren is the only one he's told. Budget EUR 120. I have
   one oven and I'm a mediocre cook."
 
 Sample guests (8 including the host):
   Host      mediocre cook · one oven · wants to impress the boss
-  Elira     vegan · just got dumped · bond: Dea
-  Marko     tension: Arben (the football argument)
-  Arben     tension: Marko
+  Emily     vegan · just got dumped · bond: Jess
+  Mike     tension: Brian (the football argument)
+  Brian     tension: Mike
   The boss  host wants to impress · seat of honour
-  Dea       Elira's best friend · bond: Elira
-  Gent      startup just failed · only Lina knows · bond: Lina
-  Lina      the one Gent told · bond: Gent
+  Jess       Emily's best friend · bond: Emily
+  Greg      startup just failed · only Lauren knows · bond: Lauren
+  Lauren      the one Greg told · bond: Greg
 
 
 ------------------------------------------------------------------------------
@@ -158,9 +158,9 @@ Delivery:
 
 BRIEF
   Maitre d' -> all     Briefing the cabinet at once: eight at the table,
-                       EUR 120, one oven, a mediocre cook. Elira is vegan,
-                       Marko and Arben are feuding, the boss needs
-                       impressing, and Gent's news stays private.
+                       EUR 120, one oven, a mediocre cook. Emily is vegan,
+                       Mike and Brian are feuding, the boss needs
+                       impressing, and Greg's news stays private.
 
 REPORTS IN (in parallel)
   Entertainment        Three acts: hot club jazz at the door, chanson for
@@ -169,13 +169,13 @@ REPORTS IN (in parallel)
   Budget               EUR 120 for eight is EUR 15 a head. Drinks take
                        about EUR 40 of that. Any main over EUR 40 breaks
                        the budget.
-  Seating              Marko and Arben three seats apart, never facing.
-                       Elira next to Dea. The boss on your right, Lina
-                       beside him. Nobody asks Gent about work.
+  Seating              Mike and Brian three seats apart, never facing.
+                       Emily next to Jess. The boss on your right, Lauren
+                       beside him. Nobody asks Greg about work.
   Scheduler            One oven, one slot: the main goes in at 19:05 and
                        comes out at 19:50. Nothing else roasts then.
                        Starter 19:30, main 20:00.
-  Chef                 Beef Wellington. The boss will be impressed. Elira
+  Chef                 Beef Wellington. The boss will be impressed. Emily
                        gets her own mushroom Wellington, no butter anywhere
                        near it.
 
@@ -186,7 +186,7 @@ FOLLOW-UP
                        one, 19:05 to 19:50.
   Maitre d' -> Chef    Again: one main for everyone. Vegan, under EUR 40,
                        one 45-minute oven slot, and not the lentil curry
-                       Elira had last time.
+                       Emily had last time.
   Chef                 Mushroom and chestnut Wellington for all eight.
                        Still a showpiece. One tray, 45 minutes.
   Maitre d'            Ruling: mushroom and chestnut Wellington for
@@ -202,15 +202,15 @@ FOLLOW-UP
 DRAFT V1
   Maitre d' -> all     Draft v1 to the whole cabinet. Approve or block:
                        allergies, budget, oven time and known tensions only.
-  Seating              Approve. Marko and Arben never share an edge or a
-                       sightline. Gent's card stays off work.
+  Seating              Approve. Mike and Brian never share an edge or a
+                       sightline. Greg's card stays off work.
   Budget               Approve. EUR 104 of 120.
   Scheduler            Approve. One oven slot, 19:05 to 19:50. Tight, but
                        it works.
   Entertainment        Approve. I'd have gone bolder on dessert, but taste
                        doesn't block.
   Chef                 BLOCKER (allergy). That pastry has butter in it and
-                       Elira is vegan.
+                       Emily is vegan.
 
 REVISE
   Maitre d' -> Budget  Chef blocks on allergy: the shopping list has
@@ -232,7 +232,7 @@ DRAFT V2
 APPROVED
   Maitre d'            All five approve draft v2. Mushroom Wellington for
                        eight, EUR 106 of 120, one oven, and nobody asks
-                       Gent about work. Typesetting the party plan.
+                       Greg about work. Typesetting the party plan.
 
 The evening schedule behind this feed: guests 19:00, Wellington in 19:05,
 starter 19:30, Wellington out 19:50, main served 20:00, dessert 20:45.
@@ -252,7 +252,7 @@ the demo covers all three.
 
   Party memory (institutional memory track)
     Remembers every dinner: what you served, what got eaten, who clicked.
-    "You served Elira the lentil curry last time, so not again." Over time
+    "You served Emily the lentil curry last time, so not again." Over time
     it becomes a social CRM for your friendships.
 
   Approve or block (swarm track)
@@ -265,7 +265,7 @@ the demo covers all three.
     what people remember from the demo.
 
   Theme roulette (swarm track)
-    "Surprise me" builds a themed night (Albanian village night, 1920s
+    "Surprise me" builds a themed night (Southern barbecue night, 1920s
     Paris, murder mystery) with a character role written for each guest.
 
   Party plan PDF

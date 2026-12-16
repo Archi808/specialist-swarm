@@ -42,7 +42,7 @@ class FakeClient implements LlmClient {
 
 // ---------- Fake run ----------
 
-const BRIEF = "Dinner for 8 guests on Saturday, EUR 120. Elira is vegan. Marko and Arben don't get along. Dea is Elira's best friend.";
+const BRIEF = "Dinner for 8 guests on Saturday, EUR 120. Emily is vegan. Mike and Brian don't get along. Jess is Emily's best friend.";
 const DEFAULTS: Constraints = { guest_count: 1, budget_eur: null, ovens: 1, cook_skill: "average", day: "Saturday", arrival_time: "19:00" };
 
 function fakeRun() {
@@ -70,10 +70,10 @@ function fakeRun() {
 const EXTRACT = JSON.stringify({
   guests: [
     { name: "Host", diet: [], allergies: [], vibe: "nervous", tensions: [], bonds: [], notes: "", is_host: true },
-    { name: "Elira", diet: ["vegan"], allergies: [], vibe: "needs care", tensions: [], bonds: ["Dea"], notes: "", is_host: false },
-    { name: "Marko", diet: [], allergies: [], vibe: "loud", tensions: ["Arben"], bonds: [], notes: "", is_host: false },
-    { name: "Arben", diet: [], allergies: [], vibe: "proud", tensions: ["Marko"], bonds: [], notes: "", is_host: false },
-    { name: "Dea", diet: [], allergies: [], vibe: "warm", tensions: [], bonds: ["Elira"], notes: "", is_host: false },
+    { name: "Emily", diet: ["vegan"], allergies: [], vibe: "needs care", tensions: [], bonds: ["Jess"], notes: "", is_host: false },
+    { name: "Mike", diet: [], allergies: [], vibe: "loud", tensions: ["Brian"], bonds: [], notes: "", is_host: false },
+    { name: "Brian", diet: [], allergies: [], vibe: "proud", tensions: ["Mike"], bonds: [], notes: "", is_host: false },
+    { name: "Jess", diet: [], allergies: [], vibe: "warm", tensions: [], bonds: ["Emily"], notes: "", is_host: false },
   ],
   constraints: { guest_count: 8, budget_eur: 120, ovens: 1, cook_skill: "mediocre", day: "Saturday", arrival_time: "19:00" },
 });
@@ -92,12 +92,12 @@ const items = (pastry: string, price: number) => [
 function specialistReply(who: AgentKey, last: string, n: number): string {
   const v = /^SAY: Draft v(\d+)/.exec(last);
   if (v) {
-    if (who === "chef" && v[1] === "1") return reply("Blocker. Butter in that pastry.", { verdict: "blocker", limit: "allergy", reason: "Puff pastry has butter. Elira is vegan." });
+    if (who === "chef" && v[1] === "1") return reply("Blocker. Butter in that pastry.", { verdict: "blocker", limit: "allergy", reason: "Puff pastry has butter. Emily is vegan." });
     return reply("Approve.", { verdict: "approve" });
   }
   switch (who) {
     case "chef": return reply(n === 1 ? "Beef Wellington!" : "Mushroom Wellington for all.", { slice: { menu: menu(n === 1 ? "Beef Wellington" : "Mushroom Wellington"), vetoes: [], wine: [] } });
-    case "seating": return reply("Marko far from Arben.", { slice: { seating: { seats: [{ position: 0, guest: "Host", reason: "head" }] }, topics: {}, icebreakers: [] } });
+    case "seating": return reply("Mike far from Brian.", { slice: { seating: { seats: [{ position: 0, guest: "Host", reason: "head" }] }, topics: {}, icebreakers: [] } });
     case "scheduler": return reply("One oven, one slot.", { slice: { timeline: [{ day: "day_of", time: "19:05", category: "cooking", task: "Wellington in", resource: "oven", duration_min: 45 }] } });
     case "budget": return reply(n === 1 ? "EUR 15 a head." : "Vegan pastry, EUR 106.", { slice: { shopping: { items: n === 1 ? items("Puff pastry", 6) : items("Vegan puff pastry", 8) } } });
     default: return "SAY: Bossa nova!\n{\"slice\": {\"playlist\": [ broken"; // entertainment: broken JSON every time

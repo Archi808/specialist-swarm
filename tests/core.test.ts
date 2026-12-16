@@ -15,7 +15,7 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const C: Constraints = { guest_count: 4, budget_eur: 50, ovens: 1, cook_skill: "mediocre", day: "Saturday", arrival_time: "19:00" };
 const G: Guest[] = [
   { name: "Host", diet: [], allergies: [], vibe: "", tensions: [], bonds: [], notes: "", is_host: true },
-  { name: "Elira", diet: ["vegan"], allergies: [], vibe: "", tensions: ["Marko"], bonds: [], notes: "", is_host: false },
+  { name: "Emily", diet: ["vegan"], allergies: [], vibe: "", tensions: ["Mike"], bonds: [], notes: "", is_host: false },
 ];
 const item = (name: string, qty: number, unit_price: number) => ({ item: name, qty, unit: "kg", aisle: "Produce", store: "S", unit_price, in_price_table: true });
 
@@ -122,17 +122,17 @@ describe("PlanBuilder", () => {
     });
     pb.apply("budget", { shopping: { items: [item("Puff pastry", 0.5, 4), item("Mushrooms", 1, 6)] } });
     pb.apply("scheduler", { timeline: [{ day: "day_of", time: "19:05", category: "cooking", task: "Wellington", resource: "oven", duration_min: 45 }, { day: "day_of", time: "19:00", category: "guests", task: "guests", resource: "none" }] });
-    pb.apply("seating", { seating: { seats: [{ position: 1, guest: "Elira" }, { position: 0, guest: "Host" }] }, topics: {}, icebreakers: [] });
+    pb.apply("seating", { seating: { seats: [{ position: 1, guest: "Emily" }, { position: 0, guest: "Host" }] }, topics: {}, icebreakers: [] });
     pb.startDraft();
     const card = pb.draftCard().split("\n");
     expect(card[0]).toStartWith("DRAFT v1 - reply");
-    expect(card[1]).toBe("GUESTS: Elira (vegan); Elira x Marko (tension)");
+    expect(card[1]).toBe("GUESTS: Emily (vegan); Emily x Mike (tension)");
     expect(card[2]).toBe("MENU: main Mushroom Wellington [mushrooms, puff pastry]");
     expect(card[3]).toBe("DRINKS: main: Pinot Noir x2, Elderflower");
     expect(card[4]).toBe("BUDGET: EUR 8 of 50");
     expect(card[5]).toBe("OVEN/HOB: 19:05-19:50 oven Wellington");
     expect(card[6]).toBe("KEY TIMES: guests 19:00");
-    expect(card[7]).toBe("SEATING (clockwise): Host, Elira");
+    expect(card[7]).toBe("SEATING (clockwise): Host, Emily");
     expect(card[8]).toBe("SHOPPING FLAGS: Puff pastry (0.50 kg)");
   });
 });

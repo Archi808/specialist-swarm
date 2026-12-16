@@ -161,7 +161,7 @@ describe("roster", () => {
 
   test("sample guest names never appear in prompts", () => {
     for (const s of [...SPECIALIST_SPECS.map((x) => x.system), MAITRE.system, MAITRE_LOCAL_SYSTEM]) {
-      for (const name of ["Elira", "Marko", "Arben", "Dea", "Gent", "Lina"]) expect(s).not.toMatch(new RegExp(`\\b${name}\\b`));
+      for (const name of ["Emily", "Mike", "Brian", "Jess", "Greg", "Lauren"]) expect(s).not.toMatch(new RegExp(`\\b${name}\\b`));
     }
   });
 

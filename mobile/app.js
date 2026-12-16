@@ -190,10 +190,10 @@ function renderStatus() {
   else if (S.run === "running") {
     dot = "busy";
     if (!p || p.status === "drafting") { title = "Specialists at work"; sub = "Each one reports back to the maître d'."; }
-    else if (p.status === "in_review") { title = `Draft v${v} in review`; sub = `${approvedCount(p)} of 5 approved so far.`; }
-    else if (p.status === "revising") { title = `Revising draft v${v}`; sub = "A blocker came back. The maître d' is fixing it."; }
-    else { title = `Draft v${v} approved`; sub = "Finishing up."; }
-  } else if (S.run === "approved") { title = `Approved · draft v${v}`; sub = p?.final_call ? "The maître d' made the final call." : "All five specialists signed off."; dot = "done"; }
+    else if (p.status === "in_review") { title = "In review"; sub = `${approvedCount(p)} of 5 approved so far.`; }
+    else if (p.status === "revising") { title = "Revising"; sub = "A blocker came back. The maître d' is fixing it."; }
+    else { title = "Almost there"; sub = "Finishing up."; }
+  } else if (S.run === "approved") { title = "Your dinner is ready"; sub = p?.final_call ? "The maître d' made the final call." : "All five specialists signed off."; dot = "done"; }
   else if (S.run === "failed") { title = "The run stopped"; sub = "Check the feed below, then try again."; dot = "error"; }
   $("stTitle").textContent = title; $("stSub").textContent = sub; $("stDot").className = "dot " + dot;
 }
@@ -233,7 +233,7 @@ function renderPlan() {
   const state = p.status === "approved" ? (p.final_call ? "final call" : "approved by all five") : p.status.replace("_", " ");
   head.replaceChildren(
     h("div", { class: "phead" },
-      h("div", {}, h("h1", {}, p.theme?.name || "Your dinner"), h("p", { class: "sub" }, `${c.guest_count} at the table · ${c.day} ${c.arrival_time} · draft v${p.draft_version} · ${state}`)),
+      h("div", {}, h("h1", {}, p.theme?.name || "Your dinner"), h("p", { class: "sub" }, `${c.guest_count} at the table · ${c.day} ${c.arrival_time} · ${state}`)),
       h("div", { style: "text-align:right" }, h("div", { class: "big" }, money(sh.total)), sh.budget != null ? h("div", { class: "sub", style: "font-size:13px" }, `of ${money(sh.budget)}`) : null)),
     board(p));
   tabs.replaceChildren(...TABS.map(([k, label]) => h("button", { type: "button", role: "tab", "aria-selected": String(S.tab === k), onclick: () => { S.tab = k; renderPlan(); } }, label)));

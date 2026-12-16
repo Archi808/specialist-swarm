@@ -11,25 +11,25 @@ const g = (name: string, o: Partial<Guest> = {}): Guest => ({ name, diet: [], al
 const guests: Guest[] = [
   g("Host", { is_host: true, vibe: "nervous cook" }),
   g("Boss", { vibe: "VIP, to be impressed" }),
-  g("Lina", { bonds: ["Gent"] }),
-  g("Gent", { notes: "His startup just failed. Only Lina knows.", bonds: ["Lina"] }),
-  g("Arben", { tensions: ["Marko"] }),
-  g("Dea", { bonds: ["Elira"] }),
-  g("Elira", { diet: ["vegan"], vibe: "needs care", notes: "Just got dumped.", bonds: ["Dea"] }),
-  g("Marko", { allergies: ["walnuts"], tensions: ["Arben"] }),
+  g("Lauren", { bonds: ["Greg"] }),
+  g("Greg", { notes: "His startup just failed. Only Lauren knows.", bonds: ["Lauren"] }),
+  g("Brian", { tensions: ["Mike"] }),
+  g("Jess", { bonds: ["Emily"] }),
+  g("Emily", { diet: ["vegan"], vibe: "needs care", notes: "Just got dumped.", bonds: ["Jess"] }),
+  g("Mike", { allergies: ["walnuts"], tensions: ["Brian"] }),
 ];
 
 export const MOCK_CONFIG: ConfigResponse = {
   engines: ["managed", "local", "replay"],
   default_engine: "managed",
   sample_brief:
-    "Dinner for 8 on Saturday, guests at 19:00. My boss is coming and I want to impress. Elira is vegan and just got dumped. Marko and Arben can't stand each other. Dea is Elira's best friend. Gent's startup just failed and Lina is the only one he's told. Marko is allergic to walnuts. One oven, I'm a mediocre cook, budget €120.",
+    "Dinner for 8 on Saturday, guests at 19:00. My boss is coming and I want to impress. Emily is vegan and just got dumped. Mike and Brian can't stand each other. Jess is Emily's best friend. Greg's startup just failed and Lauren is the only one he's told. Mike is allergic to walnuts. One oven, I'm a mediocre cook, budget €120.",
   themes: [
     { name: "1920s Paris", tagline: "Jazz, green cocktails and everyone slightly overdressed." },
-    { name: "Albanian village night", tagline: "Byrek, raki and a long table." },
+    { name: "Southern barbecue night", tagline: "Brisket, sweet tea and a long table." },
     { name: "Murder mystery", tagline: "One of you did it. Dessert decides who." },
   ],
-  memory: [{ date: "2026-10-03", guests: ["Elira", "Dea", "Marko"], served: ["Lentil curry", "Baklava"], hits: ["Baklava vanished"], misses: ["Curry too spicy for Dea"], clicked: [["Elira", "Dea"]], notes: "Marko and Arben argued about football." }],
+  memory: [{ date: "2026-10-03", guests: ["Emily", "Jess", "Mike"], served: ["Lentil curry", "Baklava"], hits: ["Baklava vanished"], misses: ["Curry too spicy for Jess"], clicked: [["Emily", "Jess"]], notes: "Mike and Brian argued about football." }],
   recordings: ["demo_run"],
 };
 
@@ -86,16 +86,16 @@ export function mockEnvelopes(): Envelope[] {
   // Reports.
   plan.menu = [
     { course: "starter", dish: "Roasted tomato soup", description: "With basil oil and charred sourdough.", key_ingredients: ["tomatoes", "basil", "sourdough"], difficulty: 1, prep_ahead: "Make the soup the day before.", dietary_tags: ["vegan"] },
-    { course: "main", dish: "Beef Wellington", description: "The showpiece. A separate vegan plate for Elira.", key_ingredients: ["beef fillet", "puff pastry", "mushrooms"], difficulty: 5, prep_ahead: "Sear and chill the beef the day before.", dietary_tags: [] },
+    { course: "main", dish: "Beef Wellington", description: "The showpiece. A separate vegan plate for Emily.", key_ingredients: ["beef fillet", "puff pastry", "mushrooms"], difficulty: 5, prep_ahead: "Sear and chill the beef the day before.", dietary_tags: [] },
     { course: "dessert", dish: "Dark chocolate mousse", description: "Made with aquafaba, orange zest on top.", key_ingredients: ["dark chocolate", "aquafaba", "orange"], difficulty: 2, prep_ahead: "Set it in the fridge overnight.", dietary_tags: ["vegan"] },
   ];
-  plan.vetoes = [{ target: "Walnut tart", reason: "Marko is allergic to walnuts.", resolved: true }, { target: "Lentil curry", reason: "Elira had it last time.", resolved: true }];
+  plan.vetoes = [{ target: "Walnut tart", reason: "Mike is allergic to walnuts.", resolved: true }, { target: "Lentil curry", reason: "Emily had it last time.", resolved: true }];
   plan.wine = [
     { course: "starter", wine: "Vinho Verde", bottles: 2, price_per_bottle: 7.5, non_alcoholic: "Elderflower spritz" },
     { course: "main", wine: "Light Pinot Noir", bottles: 3, price_per_bottle: 9, non_alcoholic: "Sparkling elderflower" },
     { course: "dessert", wine: "Late harvest Riesling", bottles: 1, price_per_bottle: 12, non_alcoholic: "Cold brew tonic" },
   ];
-  feed("report", "reports", "chef", "maitre", "Beef Wellington. The boss will be impressed. Separate vegan plate for Elira, naturally.", 2200);
+  feed("report", "reports", "chef", "maitre", "Beef Wellington. The boss will be impressed. Separate vegan plate for Emily, naturally.", 2200);
   agent("chef", "done"); snap();
   feed("report", "reports", "budget", "maitre", "€15 a head, and the main can't cost more than €40. Beef fillet for eight is €68 on its own.", 900);
   agent("budget", "done");
@@ -121,31 +121,31 @@ export function mockEnvelopes(): Envelope[] {
   agent("scheduler", "done"); snap();
   plan.seating = { seats: [
     { position: 0, guest: "Host", reason: "Head of the table, nearest the kitchen." }, { position: 1, guest: "Boss", reason: "On the host's right, the VIP seat." },
-    { position: 2, guest: "Lina", reason: "Between the boss and Gent; she keeps Gent safe." }, { position: 3, guest: "Gent", reason: "Next to the one person who knows." },
-    { position: 4, guest: "Arben", reason: "Far end, as far from Marko as the table allows." }, { position: 5, guest: "Dea", reason: "Beside her best friend." },
-    { position: 6, guest: "Elira", reason: "Between Dea and Marko, who's easy company." }, { position: 7, guest: "Marko", reason: "Host's left; never facing Arben." },
+    { position: 2, guest: "Lauren", reason: "Between the boss and Greg; she keeps Greg safe." }, { position: 3, guest: "Greg", reason: "Next to the one person who knows." },
+    { position: 4, guest: "Brian", reason: "Far end, as far from Mike as the table allows." }, { position: 5, guest: "Jess", reason: "Beside her best friend." },
+    { position: 6, guest: "Emily", reason: "Between Jess and Mike, who's easy company." }, { position: 7, guest: "Mike", reason: "Host's left; never facing Brian." },
   ] };
   plan.topics = {
-    Gent: { opener: "Lina says you've been out hiking a lot?", ask: ["the hiking trip"], avoid: ["how's work", "startups"] },
-    Elira: { opener: "How's the pottery class going?", ask: ["pottery"], avoid: ["relationships", "who's seeing whom"] },
+    Greg: { opener: "Lauren says you've been out hiking a lot?", ask: ["the hiking trip"], avoid: ["how's work", "startups"] },
+    Emily: { opener: "How's the pottery class going?", ask: ["pottery"], avoid: ["relationships", "who's seeing whom"] },
     Boss: { opener: "How was Lisbon?", ask: ["the Lisbon office"], avoid: ["quarterly numbers"] },
-    Marko: { opener: "Still riding with the club on Sundays?", ask: ["cycling"], avoid: ["football"] },
+    Mike: { opener: "Still riding with the club on Sundays?", ask: ["cycling"], avoid: ["football"] },
   };
-  plan.icebreakers = [{ pair: ["Elira", "Dea"], prompt: "Ask them about the time they got lost in Berat." }, { pair: ["Boss", "Lina"], prompt: "Both just came back from Portugal." }];
-  feed("report", "reports", "seating", "maitre", "Marko and Arben at opposite corners. Lina beside Gent. Nobody asks Elira about her love life.", 700);
+  plan.icebreakers = [{ pair: ["Emily", "Jess"], prompt: "Ask them about the time they got lost in Berat." }, { pair: ["Boss", "Lauren"], prompt: "Both just came back from Portugal." }];
+  feed("report", "reports", "seating", "maitre", "Mike and Brian at opposite corners. Lauren beside Greg. Nobody asks Emily about her love life.", 700);
   agent("seating", "done"); snap();
   plan.theme = { name: "1920s Paris", tagline: "Jazz, green cocktails and everyone slightly overdressed.", roles: [
     { guest: "Host", role: "The salon host", hint: "Pour first, talk second." }, { guest: "Boss", role: "The gallery owner", hint: "Judge everything kindly." },
-    { guest: "Lina", role: "The photographer", hint: "Notice who laughs." }, { guest: "Gent", role: "The expat novelist", hint: "Speak only in openings." },
-    { guest: "Arben", role: "The boxer", hint: "Gentle, despite the name." }, { guest: "Dea", role: "The dancer", hint: "Start the dancing." },
-    { guest: "Elira", role: "The jazz singer", hint: "Pick the dessert song." }, { guest: "Marko", role: "The racing cyclist", hint: "Arrive breathless." },
+    { guest: "Lauren", role: "The photographer", hint: "Notice who laughs." }, { guest: "Greg", role: "The expat novelist", hint: "Speak only in openings." },
+    { guest: "Brian", role: "The boxer", hint: "Gentle, despite the name." }, { guest: "Jess", role: "The dancer", hint: "Start the dancing." },
+    { guest: "Emily", role: "The jazz singer", hint: "Pick the dessert song." }, { guest: "Mike", role: "The racing cyclist", hint: "Arrive breathless." },
   ] };
   plan.playlist = [
     { act: "arrival", title: "Paris, 1925", genre: "hot jazz", tracks: [{ title: "Petite Fleur", artist: "Sidney Bechet" }, { title: "J'ai deux amours", artist: "Josephine Baker" }, { title: "Minor Swing", artist: "Django Reinhardt" }], lighting: "Warm, 70%." },
     { act: "mains", title: "Low and warm", genre: "ballads", tracks: [{ title: "La Vie en rose", artist: "Louis Armstrong" }, { title: "Nuages", artist: "Django Reinhardt" }, { title: "Body and Soul", artist: "Coleman Hawkins" }], lighting: "Candles only." },
     { act: "dessert", title: "Up-tempo finish", genre: "swing", tracks: [{ title: "Sing, Sing, Sing", artist: "Benny Goodman" }, { title: "It Don't Mean a Thing", artist: "Duke Ellington" }, { title: "Puttin' On the Ritz", artist: "Fred Astaire" }], lighting: "Back to 60%, one lamp on the dancers." },
   ];
-  feed("report", "reports", "entertainment", "maitre", "1920s Paris. Three acts, a role for everyone, and Elira is the jazz singer. You're welcome.", 700);
+  feed("report", "reports", "entertainment", "maitre", "1920s Paris. Three acts, a role for everyone, and Emily is the jazz singer. You're welcome.", 700);
   agent("entertainment", "done"); snap();
   out.push({ ...base(300), type: "error", data: { message: "Entertainment sent one track without an artist; it was dropped.", fatal: false } });
 
@@ -168,11 +168,11 @@ export function mockEnvelopes(): Envelope[] {
   startDraft(); agent("maitre", "working");
   feed("draft", "draft", "maitre", "all", "Draft v1 is out. Only allergies, budget, oven time and known tensions can block.", 1200);
   snap(); all("working");
-  verdict("seating", true, "Approve. Marko and Arben never make eye contact.");
+  verdict("seating", true, "Approve. Mike and Brian never make eye contact.");
   verdict("scheduler", true, "Approve. One oven, one dish, 19:05 to 19:50.");
   verdict("budget", true, "Approve. €104.40 of €120.");
   verdict("entertainment", true, "Approve. I'd have gone bolder on dessert, but taste doesn't block.");
-  verdict("chef", false, "Blocker. That pastry has butter in it and Elira is vegan.", "Puff pastry on the shopping list contains butter. Elira is vegan.");
+  verdict("chef", false, "Blocker. That pastry has butter in it and Emily is vegan.", "Puff pastry on the shopping list contains butter. Emily is vegan.");
 
   // Revise.
   round += 1;
@@ -188,13 +188,13 @@ export function mockEnvelopes(): Envelope[] {
   feed("draft", "draft", "maitre", "all", "Draft v2 is out with the vegan pastry.", 1000);
   snap(); all("working");
   for (const b of plan.blockers) b.resolved = true;
-  verdict("chef", true, "Approve. No butter anywhere. Elira eats everything on the table.");
+  verdict("chef", true, "Approve. No butter anywhere. Emily eats everything on the table.");
   for (const k of ["seating", "scheduler", "budget", "entertainment"] as const) verdict(k, true, k === "entertainment" ? "Approve. Still think dessert needs sparklers." : "Approve. Nothing changed for me.");
 
   plan.status = "approved";
   plan.rulings = ["Mushroom Wellington for everyone; no second main.", "Vegan puff pastry only.", "Entertainment's sparklers are taste, not a blocker."];
   plan.toast = "Thank you all for coming. I promised myself this dinner would be calm, and somehow it is. To good company, to new chapters, to the people who show up, and to whoever finishes the mousse. Santé, as they say in 1925.";
-  plan.memory_notes = ["You served Elira the lentil curry last time, so not again.", "Elira and Dea clicked last time, so they sit together."];
+  plan.memory_notes = ["You served Emily the lentil curry last time, so not again.", "Emily and Jess clicked last time, so they sit together."];
   feed("approved", "approved", "maitre", "all", "All five approve on draft v2. The plan is final.", 900);
   agent("maitre", "done"); snap();
   out.push({ ...base(300), type: "run_status", data: { status: "approved", engine: "managed" } });

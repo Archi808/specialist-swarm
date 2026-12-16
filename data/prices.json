@@ -57,7 +57,7 @@
   { "item": "Vegan Cava", "unit": "bottle (750 ml)", "unit_price": 7.0, "aisle": "Wine", "store": "Wine shop" },
   { "item": "Prosecco", "unit": "bottle (750 ml)", "unit_price": 8.5, "aisle": "Wine", "store": "Wine shop" },
   { "item": "Sauvignon Blanc", "unit": "bottle (750 ml)", "unit_price": 8.0, "aisle": "Wine", "store": "Wine shop" },
-  { "item": "Kallmet (Albanian red)", "unit": "bottle (750 ml)", "unit_price": 11.0, "aisle": "Wine", "store": "Wine shop" },
+  { "item": "Zinfandel (California red)", "unit": "bottle (750 ml)", "unit_price": 11.0, "aisle": "Wine", "store": "Wine shop" },
   { "item": "Sparkling elderflower", "unit": "bottle (750 ml)", "unit_price": 3.0, "aisle": "Drinks", "store": "Supermarket" },
   { "item": "Alcohol-free sparkling wine", "unit": "bottle (750 ml)", "unit_price": 4.5, "aisle": "Drinks", "store": "Supermarket" },
   { "item": "Alcohol-free beer", "unit": "pack of 6", "unit_price": 5.4, "aisle": "Drinks", "store": "Supermarket" },

@@ -1,11 +1,11 @@
 [
   {
     "date": "2026-10-03",
-    "guests": ["Host", "Elira", "Dea", "Marko", "Arben"],
+    "guests": ["Host", "Emily", "Jess", "Mike", "Brian"],
     "served": ["Lentil curry", "Baklava"],
     "hits": ["Baklava vanished in ten minutes"],
-    "misses": ["Curry too spicy for Dea"],
-    "clicked": [["Elira", "Dea"]],
-    "notes": "Elira got the lentil curry as her vegan main. Marko and Arben argued about football."
+    "misses": ["Curry too spicy for Jess"],
+    "clicked": [["Emily", "Jess"]],
+    "notes": "Emily got the lentil curry as her vegan main. Mike and Brian argued about football."
   }
 ]
