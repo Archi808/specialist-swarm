@@ -18,6 +18,8 @@ const MAX_FOLLOWUP_ROUNDS = 2;
 /** Hard stop on maître d' decisions, whatever it answers. */
 const MAX_STEPS = 20;
 const CUT_OFF_RETRY = "Your reply was cut off. Resend your full slice, more compactly.";
+const VERDICT_CUT_OFF_RETRY = "Your reply was cut off. Reply again: SAY line, then the verdict JSON only.";
+const DECISION_CUT_OFF_RETRY = "Your reply was cut off. Reply again with the decision JSON only, shorter.";
 /** Each specialist's core slice; the loop does not draft while one is missing or empty. */
 const CORE_SLICE: Record<SpecialistKey, [string, (p: Plan) => number]> = {
   chef: ["menu", (p) => p.menu.length],
@@ -134,7 +136,7 @@ class LocalRun {
       if (mustFinal) action = "final";
       else if (action === "final" || (action === "followup" && (mustDraft || !d?.followups.length))) action = "draft";
 
-      for (const x of d?.clashes ?? []) this.feed("clash", "followup", "maitre", null, x);
+      for (const x of d?.clashes ?? []) this.feed("clash", this.drafts ? "revise" : "followup", "maitre", null, x);
       for (const x of d?.rulings ?? []) this.feed("ruling", !this.drafts ? "followup" : mustFinal ? "approved" : "revise", "maitre", null, x);
       this.rulings.push(...(d?.rulings ?? []));
 
@@ -233,9 +235,9 @@ class LocalRun {
 
   /**
    * One turn for one agent on its own history. null on failure or timeout (a non-fatal error is emitted).
-   * A reply cut off at max_tokens is a non-fatal error; with retryCutOff the agent is asked once to resend, else the partial text is returned.
+   * A reply cut off at max_tokens is a non-fatal error; with a retryCutOff message the agent is asked once to resend, else the partial text is returned.
    */
-  private async ask(agent: AgentKey, content: string, maxTokens: number, format?: JSONOutputFormat, retryCutOff = false): Promise<string | null> {
+  private async ask(agent: AgentKey, content: string, maxTokens: number, format?: JSONOutputFormat, retryCutOff?: string): Promise<string | null> {
     const spec = agent === "maitre" ? { model: MAITRE_MODEL, system: MAITRE_LOCAL_SYSTEM } : SPECIALIST_SPECS.find((s) => s.key === agent);
     if (!spec) {
       this.error(`${agent}: no roster entry`);
@@ -264,11 +266,11 @@ class LocalRun {
     } finally {
       this.run.emit("agent_status", { agent, status: "done" });
     }
-    return this.ask(agent, CUT_OFF_RETRY, maxTokens, format, false);
+    return this.ask(agent, retryCutOff, maxTokens, format);
   }
 
   private async decide(content: string): Promise<Decision | null> {
-    const text = await this.ask("maitre", content, MAITRE_TOKENS, DECISION_FORMAT);
+    const text = await this.ask("maitre", content, MAITRE_TOKENS, DECISION_FORMAT, DECISION_CUT_OFF_RETRY);
     if (text === null) return null;
     const d = toDecision(parseReport(text).json);
     if (!d) this.error("maitre: unreadable decision JSON, continuing with the default step");
@@ -277,7 +279,7 @@ class LocalRun {
 
   /** A report or follow-up reply: feed line, slice applied, plan emitted. Returns the raw text for the maître d'. */
   private async report(agent: SpecialistKey, content: string, phase: FeedPhase, after?: Promise<void>): Promise<string> {
-    const text = await this.ask(agent, content, REPORT_TOKENS, undefined, true);
+    const text = await this.ask(agent, content, REPORT_TOKENS, undefined, CUT_OFF_RETRY);
     await after;
     if (text === null) {
       this.feed("note", phase, agent, "maitre", "No answer this round.");
@@ -296,7 +298,7 @@ class LocalRun {
 
   /** A verdict on the draft card. Unreadable verdicts leave the tile pending. Returns a one-line summary for the maître d'. */
   private async review(agent: SpecialistKey, card: string): Promise<string> {
-    const text = await this.ask(agent, `SAY: Draft v${this.drafts} for your review.\n${card}`, VERDICT_TOKENS);
+    const text = await this.ask(agent, `SAY: Draft v${this.drafts} for your review.\n${card}`, VERDICT_TOKENS, undefined, VERDICT_CUT_OFF_RETRY);
     const who = nameOf(agent);
     if (text === null) return `${who}: (unreadable, tile stays pending)`;
     const { say, json } = parseReport(text);

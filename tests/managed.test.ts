@@ -192,6 +192,28 @@ describe("managed translator", () => {
     expect(run.plan.approvals).toMatchObject({ seating: "approve", budget: "approve", chef: "approve", scheduler: "pending" });
   });
 
+  test("a repeated [DRAFT vN] is a note, not a second draft line", () => {
+    const { run } = drive([maitre("[DRAFT v1] Draft one."), ...all((k) => sent(k, card(1))), maitre("[DRAFT v1] Draft one has gone to all five.")]);
+    expect(run.feeds.map((f) => f.kind)).toEqual(["draft", "note"]);
+    expect(run.feeds[1]).toMatchObject({ text: "Draft one has gone to all five.", to: null, draft_version: 1 });
+  });
+
+  test("filler like a bare [empty message] is skipped; other untagged text is a note", () => {
+    const { run } = drive([maitre("[empty message]"), maitre("  [empty message]  "), maitre("Thinking it over.")]);
+    expect(run.feeds.map((f) => [f.kind, f.text])).toEqual([["note", "Thinking it over."]]);
+    expect(run.errors(false) + run.errors(true)).toBe(0);
+  });
+
+  test("finalizing as it stands after the nudge applies the open-blocker rule", () => {
+    const { run, engine } = drive([
+      maitre("[DRAFT v1] One."), ...all((k) => sent(k, card(1))), ...all((k) => (k === "chef" ? block(k) : approve(k))), idle(), idle(),
+    ]);
+    expect(engine).toEqual([{ kind: "nudge" }, { kind: "turn_end", turn: 1 }]);
+    expect(run.plan.final?.finalCall).toBe(true);
+    expect(run.feeds.at(-1)).toMatchObject({ kind: "note", phase: "approved" });
+    expect(run.feeds.at(-1)?.text).toContain("Chef");
+  });
+
   test("a second [BRIEF] after round 1 is a note", () => {
     const { run } = drive([maitre("[BRIEF] Go."), ...all((k) => sent(k, "SAY: Brief.")), maitre("[BRIEF] All five briefs are out.")]);
     expect(run.feeds.map((f) => f.kind)).toEqual(["brief", "note"]);
@@ -224,12 +246,13 @@ describe("managed translator", () => {
 
 // ---------- Engine loop with a fake session client (no network) ----------
 
-interface Opts { afterApproval?: StreamEvent[]; streamThrows?: boolean; filesThrow?: boolean; turnOne?: StreamEvent[] }
+interface Opts { afterApproval?: StreamEvent[]; streamThrows?: boolean; filesThrow?: boolean; turnOne?: StreamEvent[]; nudgeFailures?: number }
 
 /** A fake of the session and files API the loop uses. The first stream yields the script; reopened streams yield nothing. */
 function fakeSessions(o: Opts) {
   const sent: string[] = [];
   let opened = 0;
+  let nudgeFailures = o.nudgeFailures ?? 0;
   const approved = [maitre('[APPROVED] Done.\n{"rulings": [], "toast": "T", "memory_notes": []}'), idle()];
   const script = [...(o.turnOne ?? approved), ...(o.afterApproval ?? [])];
   const client = {
@@ -247,6 +270,7 @@ function fakeSessions(o: Opts) {
             };
           },
           send: async (_id: string, body: { events: { type: string; content?: { text: string }[] }[] }) => {
+            if (body.events[0]?.content?.[0]?.text === NUDGE && nudgeFailures-- > 0) throw new Error("socket hang up");
             for (const e of body.events) sent.push(e.content?.[0]?.text ?? e.type);
             return {};
           },
@@ -290,6 +314,36 @@ describe("managed engine loop", () => {
       expect(run.errors(true)).toBe(0);
     });
   }
+
+  test("a failure between [APPROVED] and the turn-one idle fails only the PDF; the run stays approved", async () => {
+    const approvedOnly = maitre('[APPROVED] Done.\n{"rulings": [], "toast": "T", "memory_notes": []}');
+    for (const after of [terminal, { ...base(), type: "session.status_terminated" } as StreamEvent]) {
+      const { run, statuses, pdf } = await runLoop({ turnOne: [approvedOnly, after] });
+      expect(statuses).toEqual(["approved"]);
+      expect(pdf).toEqual(["failed"]);
+      expect(run.errors(true)).toBe(0);
+    }
+  });
+
+  const early = () => [maitre("[BRIEF] Go."), ...all((k) => sent(k, "SAY: Brief.")), ...all(report), idle()];
+
+  test("a nudge that fails to send is retried once", async () => {
+    const { sent: sends, statuses, run } = await runLoop({ turnOne: [...early(), ...approvedAfterNudge()], nudgeFailures: 1 });
+    expect(sends.filter((t) => t === NUDGE).length).toBe(1);
+    expect(statuses).toEqual(["approved"]);
+    expect(run.plan.final?.finalCall).toBe(false);
+    expect(run.errors(false)).toBe(0);
+  });
+
+  test("a nudge that fails twice finalizes the plan as it stands without failing the run", async () => {
+    const { sent: sends, statuses, pdf, run } = await runLoop({ turnOne: early(), afterApproval: [maitre("[DELIVERED] Written."), idle()], nudgeFailures: 2 });
+    expect(sends.filter((t) => t === NUDGE).length).toBe(0);
+    expect(statuses).toEqual(["approved"]);
+    expect(pdf).toEqual(["building", "ready"]);
+    expect(run.plan.final?.finalCall).toBe(false);
+    expect(run.errors(true)).toBe(0);
+    expect(run.log).toContainEqual({ type: "error", data: { message: "The nudge could not be sent; finalizing the plan as it stands.", fatal: false } });
+  }, 10_000);
 
   test("turn one ending early gets one nudge on the same session before finalizing", async () => {
     const early = [maitre("[BRIEF] Go."), ...all((k) => sent(k, "SAY: Brief.")), ...all(report), idle()];

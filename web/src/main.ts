@@ -187,6 +187,7 @@ function handle(env: Envelope): void {
       state.lastError = env.data.message;
       if (env.data.fatal) {
         stopTimer();
+        stopSpin();
         finish();
         showBanner(env.data.message, true);
       } else feed.note(env.data.message);

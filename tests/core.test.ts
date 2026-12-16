@@ -7,7 +7,7 @@ import { PlanBuilder } from "../src/planBuilder";
 import { parseMaitreLines, parseReport } from "../src/report";
 import { Run } from "../src/runs";
 import { ReplayEngine } from "../src/engines/replay";
-import { HOSTNAME, handle } from "../src/server";
+import { handle } from "../src/server";
 
 const tmp = mkdtempSync(join(tmpdir(), "dps-core-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -209,8 +209,14 @@ describe("server security", () => {
   const post = (path: string, type: string | null, body: string) =>
     handle(new Request(`http://127.0.0.1${path}`, { method: "POST", headers: type ? { "content-type": type } : {}, body }), srv);
 
-  test("binds to 127.0.0.1 unless HOST is set", () => {
-    expect(HOSTNAME).toBe(process.env.HOST || "127.0.0.1");
+  test("binds to 127.0.0.1 unless DPS_HOST is set; the generic HOST is ignored", () => {
+    const hostnameWith = (env: Record<string, string>) => {
+      const { DPS_HOST: _, ...rest } = process.env;
+      const code = `import { HOSTNAME } from ${JSON.stringify(join(import.meta.dir, "..", "src", "server.ts"))}; console.log(HOSTNAME);`;
+      return Bun.spawnSync([process.execPath, "-e", code], { env: { ...rest, ...env } }).stdout.toString().trim();
+    };
+    expect(hostnameWith({ HOST: "0.0.0.0" })).toBe("127.0.0.1");
+    expect(hostnameWith({ DPS_HOST: "0.0.0.0" })).toBe("0.0.0.0");
   });
 
   test("POST endpoints reject non-JSON content types with 415", async () => {

@@ -17,7 +17,7 @@ import { isNum, isRecord, isStr, isStrArray } from "./planBuilder";
 import { ROOT, createRun, getRun, type Run } from "./runs";
 
 const PORT = Number(process.env.PORT) || 8787;
-export const HOSTNAME = process.env.HOST || "127.0.0.1";
+export const HOSTNAME = process.env.DPS_HOST || "127.0.0.1";
 const PING_MS = 10_000;
 const DEFAULT_BRIEF = "Dinner for 6 on Saturday, budget EUR 90. One oven. Sara is vegetarian, Tom and Ben don't get along.";
 const CANNED_FIX = "Take the pan off the heat, add a tablespoon of cold water and whisk hard. If it will not come back, whisk an egg yolk in a clean bowl and drip the split sauce into it slowly.";

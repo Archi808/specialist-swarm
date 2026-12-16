@@ -81,7 +81,7 @@ const GUESTS_SCHEMA = {
 
 const SYSTEM = `You extract dinner-party guests and constraints from a host's free-text brief.
 - One entry per named guest, plus the host as {"name": "Host", "is_host": true}. Never invent names.
-- People mentioned by role but not by name ("my boss", "my sister") are guests too: use the role, capitalized, as the name ("Boss", "Sister"). Leave out only people the brief does not mention at all.
+- People mentioned by role but not by name ("my boss", "my sister") are guests too: use the role, capitalized, as the name ("Boss", "Sister"). Number people who share a role ("Sister 1", "Sister 2"). Leave out only people the brief does not mention at all.
 - diet: e.g. "vegan", "vegetarian", "halal", "no pork". allergies: e.g. "peanuts". vibe: a few words. notes: sensitive facts, short.
 - tensions / bonds: names of other guests this guest clashes with / is close to. Use "Host" for the host.
 - guest_count includes the host; use the number the brief states if it is larger than the names given.
@@ -109,7 +109,9 @@ export function normalizeGuests(raw: unknown, brief = ""): GuestsData {
       if (name && name !== "Host") hostAlias = name;
       name = "Host";
     }
-    if (!name || seen.has(name)) continue;
+    if (!name) continue;
+    // A repeated name is a second person (two guests called "Sister"), not a duplicate: number it.
+    for (let n = 2, base = name; seen.has(name); n++) name = `${base} ${n}`;
     seen.add(name);
     guests.push({ name, diet: strs(g.diet), allergies: strs(g.allergies), vibe: str(g.vibe), tensions: strs(g.tensions), bonds: strs(g.bonds), notes: str(g.notes), is_host: isHost });
   }

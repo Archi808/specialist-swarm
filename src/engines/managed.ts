@@ -96,10 +96,13 @@ function maitreMessage(text: string, s: TranslatorState): Action[] {
       case "RULING":
         out.push(feed(s, "ruling", s.phase, "maitre", null, line.text));
         break;
-      case "DRAFT":
-        out.push(...startDraft(s, line.version ?? 0));
-        out.push(feed(s, "draft", "draft", "maitre", "all", line.text, s.round + 1));
+      case "DRAFT": {
+        const n = line.version ?? 0;
+        // A repeated [DRAFT vN] (N not ahead of the current draft) is a note, like a repeated [BRIEF].
+        if (n <= s.draftVersion) out.push(feed(s, "note", s.phase, "maitre", null, line.text));
+        else out.push(...startDraft(s, n), feed(s, "draft", "draft", "maitre", "all", line.text, s.round + 1));
         break;
+      }
       case "REVISE":
         s.phase = "revise";
         out.push({ kind: "revising" }, feed(s, "revise", "revise", "maitre", null, line.text));
@@ -115,14 +118,12 @@ function maitreMessage(text: string, s: TranslatorState): Action[] {
         if (!isRecord(line.json)) out.push({ kind: "error", message: `No readable JSON after [${line.tag}]`, fatal: false });
         s.phase = "approved";
         s.finalized = true;
-        const overruled = [...s.openBlockers].map((k) => SPECIALIST_SPECS.find((x) => x.key === k)?.name ?? k);
+        const overruled = openBlockerNames(s);
         out.push(
           { kind: "finalize", rulings: strings(j.rulings), toast: typeof j.toast === "string" ? j.toast : "", memoryNotes: strings(j.memory_notes), finalCall: finalCall || overruled.length > 0 },
           feed(s, finalCall ? "final_call" : "approved", "approved", "maitre", "all", line.text),
         );
-        if (!finalCall && overruled.length) {
-          out.push(feed(s, "note", "approved", "maitre", null, `Approved with an open blocker from ${overruled.join(", ")}, so it counts as overruled.`));
-        }
+        if (!finalCall && overruled.length) out.push(overruledNote(s, overruled));
         break;
       }
       case "DELIVERED":
@@ -131,6 +132,27 @@ function maitreMessage(text: string, s: TranslatorState): Action[] {
     }
   }
   return out;
+}
+
+const openBlockerNames = (s: TranslatorState): string[] => [...s.openBlockers].map((k) => SPECIALIST_SPECS.find((x) => x.key === k)?.name ?? k);
+const overruledNote = (s: TranslatorState, names: string[]): Action =>
+  feed(s, "note", "approved", "maitre", null, `Approved with an open blocker from ${names.join(", ")}, so it counts as overruled.`);
+
+/**
+ * Ends turn one without [APPROVED] or [FINAL]: finalizes the plan as it stands. As with [APPROVED],
+ * an open blocker makes it a final call with that agent overruled.
+ */
+export function finalizeAsItStands(s: TranslatorState, why: string): Action[] {
+  s.finalized = true;
+  const overruled = openBlockerNames(s);
+  const out: Action[] = [
+    { kind: "error", message: `${why}; finalizing the plan as it stands.`, fatal: false },
+    { kind: "finalize", rulings: [], toast: "", memoryNotes: [], finalCall: overruled.length > 0 },
+  ];
+  if (overruled.length) out.push(overruledNote(s, overruled));
+  s.turn = 2;
+  s.phase = "deliver";
+  return [...out, { kind: "turn_end", turn: 1 }];
 }
 
 /** Starts draft N only when N is ahead of the current draft; a repeated tag or card for the same N changes nothing. */
@@ -230,9 +252,7 @@ export function translate(event: StreamEvent, s: TranslatorState): Action[] {
           s.nudged = true;
           return [...out, { kind: "nudge" }];
         }
-        s.finalized = true;
-        out.push({ kind: "error", message: "Turn ended without [APPROVED] or [FINAL]; finalizing the plan as it stands.", fatal: false },
-          { kind: "finalize", rulings: [], toast: "", memoryNotes: [], finalCall: false });
+        return [...out, ...finalizeAsItStands(s, "Turn ended without [APPROVED] or [FINAL]")];
       }
       s.turn = 2;
       s.phase = "deliver";
@@ -295,6 +315,9 @@ export function readSwarmIds(path = join(import.meta.dir, "..", "..", ".swarm_id
 
 const RUNS_DIR = join(import.meta.dir, "..", "..", "runs");
 const TURN_ONE_MS = 6 * 60_000;
+/** A fresh turn-one watchdog once the nudge is sent. */
+const NUDGE_MS = 4 * 60_000;
+const NUDGE_RETRY_MS = 2000;
 const PDF_MS = 180_000;
 const BETAS: Anthropic.Beta.AnthropicBeta[] = ["managed-agents-2026-04-01"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -342,6 +365,17 @@ export class ManagedEngine implements Engine {
       run.emit("error", { message: text, fatal: true });
       run.emit("run_status", { status: "failed", engine: "managed" });
     };
+    // Once the plan is approved ([APPROVED], [FINAL] or finalized as it stands), a failure only costs the PDF.
+    let approvedSent = false;
+    const approve = () => {
+      if (!approvedSent) run.emit("run_status", { status: "approved", engine: "managed" });
+      approvedSent = true;
+    };
+    const pdfFailed = (text: string) => {
+      approve();
+      run.setPdf("failed", undefined, text);
+    };
+    const nudge = () => send([{ type: "user.message", content: [{ type: "text", text: NUDGE }] }]);
     let stream = await client.beta.sessions.events.stream(sessionId); // open before sending
     let timedOut: "turn1" | "pdf" | null = null;
     const arm = (ms: number, why: "turn1" | "pdf") => setTimeout(() => {
@@ -366,19 +400,22 @@ export class ManagedEngine implements Engine {
               seen.add(event.id);
             }
             this.onEvent?.(event);
-            for (const a of applyActions(run, translate(event, state))) {
+            const actions = applyActions(run, translate(event, state));
+            for (const a of actions) { // may grow while iterating (a failed nudge finalizes the plan)
               if (a.kind === "confirm_tools") {
                 await send(a.ids.map((id) => ({ type: "user.tool_confirmation" as const, tool_use_id: id, result: "allow" as const })));
               } else if (a.kind === "nudge") {
-                await send([{ type: "user.message", content: [{ type: "text", text: NUDGE }] }]);
+                clearTimeout(timer);
+                timer = arm(NUDGE_MS, "turn1");
+                const ok = await nudge().then(() => true, () => sleep(NUDGE_RETRY_MS).then(nudge).then(() => true, () => false));
+                if (!ok) actions.push(...applyActions(run, finalizeAsItStands(state, "The nudge could not be sent")));
               } else if (a.kind === "failed") {
-                // After approval a failure only costs the PDF; the run stays approved.
-                if (state.turn === 2) run.setPdf("failed", undefined, `${a.message} Use Print to PDF.`);
+                if (state.finalized) pdfFailed(`${a.message} Use Print to PDF.`);
                 else fail(a.message);
                 finished = true;
               } else if (a.kind === "turn_end" && a.turn === 1) {
                 clearTimeout(timer);
-                run.emit("run_status", { status: "approved", engine: "managed" });
+                approve();
                 run.setPdf("building", undefined, "The maître d' is typesetting your party plan...");
                 timer = arm(PDF_MS, "pdf");
                 await send([{ type: "user.message", content: [{ type: "text", text: deliverMessage(run.plan.snapshot(), run.guests) }] }]);
@@ -396,12 +433,15 @@ export class ManagedEngine implements Engine {
           if (err instanceof Anthropic.APIError && err.status !== undefined && err.status < 500 && err.status !== 429) throw err;
         }
       }
-      if (timedOut === "turn1") fail("The maître d' ran past the 6-minute limit, so this run is stopped. Try again or switch to the Local hub.");
-      if (timedOut === "pdf") run.setPdf("failed", undefined, "The PDF did not arrive in time. Use Print to PDF.");
+      if (timedOut === "turn1") {
+        if (state.finalized) pdfFailed("The session stopped before the PDF was started. Use Print to PDF.");
+        else fail(`The maître d' ran past the ${state.nudged ? "4-minute limit after the nudge" : "6-minute limit"}, so this run is stopped. Try again or switch to the Local hub.`);
+      }
+      if (timedOut === "pdf") pdfFailed("The PDF did not arrive in time. Use Print to PDF.");
     } catch (err) {
-      if (state.turn === 1) throw err;
+      if (!state.finalized) throw err;
       // The plan is already approved: a broken delivery turn only costs the PDF.
-      run.setPdf("failed", undefined, `The PDF could not be fetched (${err instanceof Error ? err.message : String(err)}). Use Print to PDF.`);
+      pdfFailed(`The PDF could not be fetched (${err instanceof Error ? err.message : String(err)}). Use Print to PDF.`);
     } finally {
       clearTimeout(timer);
       stream.controller.abort();

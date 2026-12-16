@@ -250,6 +250,48 @@ describe("LocalEngine", () => {
     const status = of<{ agent: string; status: string }>("agent_status");
     expect(status.filter((s) => s.status === "working").length).toBe(status.filter((s) => s.status === "done").length);
   });
+
+  test("a cut-off verdict and a cut-off maitre d' decision are each asked for once more", async () => {
+    const verdictRetry = "Your reply was cut off. Reply again: SAY line, then the verdict JSON only.";
+    const decisionRetry = "Your reply was cut off. Reply again with the decision JSON only, shorter.";
+    const client = new FakeClient((who, last, n) => {
+      if (who === "extract") return EXTRACT;
+      if (who === "maitre") {
+        if (n === 2) return { text: '{"say": "Draft', stop_reason: "max_tokens" };
+        return last === decisionRetry ? decision("draft") : n <= 3 ? decision("draft") : decision("final");
+      }
+      if (who === "chef" && last.startsWith("SAY: Draft v")) return { text: 'SAY: Approve.\n{"verd', stop_reason: "max_tokens" };
+      if (who === "chef" && last === verdictRetry) return reply("Approve.", { verdict: "approve" });
+      return specialistReply(who, last, n);
+    });
+    const { run, plans, of } = fakeRun();
+    await new LocalEngine(client).start(run);
+    expect(client.calls.filter((c) => c.who === "maitre" && c.last === decisionRetry).length).toBe(1);
+    expect(client.calls.filter((c) => c.who === "chef" && c.last === verdictRetry).length).toBeGreaterThanOrEqual(1);
+    const errors = of<{ message: string; fatal: boolean }>("error");
+    expect(errors).toContainEqual({ message: "maitre: reply was cut off at max_tokens, asking once more", fatal: false });
+    expect(errors).toContainEqual({ message: "chef: reply was cut off at max_tokens, asking once more", fatal: false });
+    expect(errors.some((e) => e.fatal || e.message.startsWith("chef: no readable verdict"))).toBe(false);
+    expect(plans().at(-1)?.approvals.chef.status).toBe("approve");
+  });
+
+  test("a clash after a draft sits under revise; before any draft under followup", async () => {
+    const client = new FakeClient((who, last, n) => {
+      if (who === "extract") return EXTRACT;
+      if (who === "maitre") {
+        if (n === 2) return decision("draft", { clashes: ["Beef breaks the budget"] }); // forced follow-up for Entertainment, no draft yet
+        if (n === 4) return decision("draft", { clashes: ["Butter in the pastry"] }); // after draft v1's verdicts
+        return n <= 3 ? decision("draft") : decision("final");
+      }
+      return specialistReply(who, last, n);
+    });
+    const { run, feeds } = fakeRun();
+    await new LocalEngine(client).start(run);
+    expect(feeds().filter((e) => e.kind === "clash").map((e) => [e.text, e.phase, e.draft_version])).toEqual([
+      ["Beef breaks the budget", "followup", 0],
+      ["Butter in the pastry", "revise", 1],
+    ]);
+  });
 });
 
 describe("guests", () => {
@@ -259,12 +301,22 @@ describe("guests", () => {
     expect(g.constraints).toEqual({ guest_count: 4, budget_eur: null, ovens: 1, cook_skill: "average", day: "Saturday", arrival_time: "19:00" });
   });
 
-  test("host renamed to Host everywhere, duplicates dropped", () => {
-    const g = normalizeGuests({ guests: [{ name: "Ana", is_host: true }, { name: "Bo", tensions: ["Ana"] }, { name: "Bo" }], constraints: { arrival_time: "7pm", budget_eur: 0 } });
+  test("host renamed to Host everywhere, a second host dropped", () => {
+    const g = normalizeGuests({ guests: [{ name: "Ana", is_host: true }, { name: "Bo", tensions: ["Ana"] }, { name: "Host", is_host: true }], constraints: { arrival_time: "7pm", budget_eur: 0 } });
     expect(g.guests.map((x) => x.name)).toEqual(["Host", "Bo"]);
     expect(g.guests[1]?.tensions).toEqual(["Host"]);
     expect(g.constraints.arrival_time).toBe("19:00");
     expect(g.constraints.budget_eur).toBeNull();
+  });
+
+  test("guests sharing a name are numbered, not merged; their diets and allergies survive", () => {
+    const g = normalizeGuests({ guests: [
+      { name: "Host", is_host: true }, { name: "Sister", diet: ["vegan"] }, { name: "Sister", allergies: ["peanuts"] }, { name: "Sister", diet: ["halal"] },
+    ], constraints: { guest_count: 4 } });
+    expect(g.guests.map((x) => [x.name, x.diet, x.allergies])).toEqual([
+      ["Host", [], []], ["Sister", ["vegan"], []], ["Sister 2", [], ["peanuts"]], ["Sister 3", ["halal"], []],
+    ]);
+    expect(g.constraints.guest_count).toBe(4);
   });
 
   test("people named only by role are extracted under that role; padding only for the unmentioned", async () => {
@@ -280,6 +332,7 @@ describe("guests", () => {
     };
     const g = await extractGuests("Dinner for 3: me, my boss and one more.", client);
     expect(system).toContain('("Boss", "Sister")');
+    expect(system).toContain('("Sister 1", "Sister 2")');
     expect(g.guests.map((x) => x.name)).toEqual(["Host", "Boss", "Guest 3"]);
   });
 
