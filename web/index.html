@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dinner Party Swarm</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Dinner Party Swarm</h1>
+      <p>A maître d' and five specialists plan your evening.</p>
+    </div>
+    <label class="brief-wrap">
+      <span class="sr-only">Brief</span>
+      <textarea id="brief" rows="3" placeholder="Who's coming, what they eat, who doesn't get along, budget, oven…"></textarea>
+    </label>
+    <div class="controls">
+      <label class="engine-wrap"><span class="sr-only">Engine</span><select id="engine"></select></label>
+      <button id="plan-btn" class="btn btn-primary">Plan</button>
+      <button id="surprise-btn" class="btn btn-ghost">Surprise me</button>
+      <span id="timer" class="timer" aria-label="Run time">0:00</span>
+    </div>
+    <div id="after" class="after" hidden></div>
+    <div id="dev" class="dev" hidden>
+      <label>Recording <select id="recording"></select></label>
+      <label>Speed <input id="speed" type="number" min="0.25" max="20" step="0.25" value="1"></label>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <main class="stage">
+    <section class="pass" aria-label="Agent conversation">
+      <ul id="strip" class="strip" aria-label="Agents"></ul>
+      <p id="working" class="working" aria-live="polite"></p>
+      <ol id="feed" class="feed"></ol>
+    </section>
+
+    <section class="cloth" aria-label="Party plan">
+      <div id="status" class="status"></div>
+      <ol id="board" class="board" aria-label="Approval board"></ol>
+      <p id="history" class="history"></p>
+      <p id="spin" class="spin" aria-live="polite" hidden></p>
+      <div id="plan" class="plan"></div>
+    </section>
+  </main>
+
+  <div id="live" class="live" hidden></div>
+  <script type="module" src="dist/main.js"></script>
+</body>
+</html>

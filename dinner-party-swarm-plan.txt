@@ -3,356 +3,406 @@ Hackathon concept, specialist swarm track
 
 Food is the easy part. People are the hard part.
 
-Five specialist agents plan your dinner: menu, seating, timing, budget,
-entertainment. Each one reports to a maitre d' (the coordinator). The maitre d'
-spots the clashes, sends agents back when it needs more, and makes the call.
-Then the plan goes round until every agent approves. You watch it happen.
+A cabinet of five specialist agents plans your dinner: Chef, Seating,
+Scheduler, Budget and Entertainment. Each one reports to a maitre d' (the
+orchestrator). The maitre d' spots the clashes, sends agents back when it
+needs more, drafts the plan and puts it to a vote. Any agent can block a
+draft, but only on a hard limit. You watch it happen.
 
-The host describes the guests in one message. The plan comes out as a Word
-doc.
+You describe your guests the way you'd describe them to a friend. The swarm
+turns that into a guest graph, then a full plan that all five specialists
+have signed off, delivered as a party plan PDF.
 
-  5 + 1 agents (specialists + coordinator)  ·  3 approval rounds max
-  ·  1 Word doc out  ·  3 min live demo
-
-
-------------------------------------------------------------------------------
-1. WHO IT'S FOR, WHAT IT'S FOR
-------------------------------------------------------------------------------
-
-Who:
-  - Nervous hosts who love having people over but dread the planning.
-  - Busy people hosting friends, family or a boss with no time to plan.
-  - Mixed groups with diets, allergies and people who don't get along.
-  - Occasion hosts: birthdays, holidays, meeting the in-laws, team dinners.
-
-What: hosting a dinner without the stress. You say who's coming, and it hands
-you everything: what to cook, where everyone sits, what to talk about, and when
-to do what in the kitchen. It plans the people, not just the food.
+  1 maitre d' + 5 specialists  ·  7 outputs per dinner  ·  3 min live demo
 
 
 ------------------------------------------------------------------------------
-2. HOW IT WORKS: HUB AND SPOKE, THEN AN APPROVAL LOOP
+1. HOW IT WORKS: HUB AND SPOKE
 ------------------------------------------------------------------------------
 
 Agents never talk to each other. Every message goes through the maitre d'.
 
-  1. Brief: the maitre d' sends the host's message to all five specialists
-     at once, in parallel.
-  2. Report: each specialist works alone with its own skill and reports back.
-  3. Follow up: where reports clash, the maitre d' sends one agent back with
-     the exact constraints. That agent remembers its earlier turn.
-  4. Draft: it merges everything into plan v1 and sends it to every agent.
-  5. Approve or block: each agent replies "approve" or "blocker: reason".
-     Only hard limits count: allergies, budget, oven time, known tensions.
-     Taste never blocks.
-  6. Revise: the maitre d' fixes the blockers and sends v2. After 3 rounds,
-     it makes the final call.
-  7. Deliver: when everyone approves, the docx skill builds the party plan.
+  1. Brief. The maitre d' briefs all five specialists at once (in
+     parallel): guests, constraints, party memory, theme and prices.
+  2. Report. Each specialist reports back on its own slice of the plan.
+     Nobody sees anybody else's work.
+  3. Follow up. The maitre d' compares the reports and names the clashes
+     (menu cost against the budget ceiling, oven slots, a dish repeated
+     from last time). It sends one specific agent back with exact numbers
+     and rules, then has the ruled menu costed and scheduled. That agent
+     remembers its earlier turn.
+  4. Draft. The maitre d' writes a short draft card (dishes, drinks, diets,
+     total against budget, oven and hob slots, seating order) and sends the
+     same card to all five.
+  5. Approve or block. Each specialist answers "approve" or "blocker".
+     Only four things can block: allergies and diets, budget, oven time and
+     known tensions. Taste never blocks.
+  6. Revise. For each real blocker the maitre d' sends a targeted fix to
+     the agent whose slice must change, then sends the next draft. At most
+     five drafts. If draft 5 is still blocked, the maitre d' makes the final
+     call and says which blocker it overruled and why.
+  7. Deliver. When all five approve, the maitre d' writes the rulings, the
+     toast and a note on what it remembered from last time. Then it builds
+     the party plan PDF.
 
-Stress test: a disaster comes in. The maitre d' re-asks only the agents it
-affects, then sends the new plan round for approval.
-
-This matches the setup in this repo: one coordinator agent with a roster of
-specialists (create_coordinator.py, create_specialists.py). The README asks
-for 3 to 5 specialists; this uses 5, the maximum. Checked against the
-Managed Agents multiagent docs:
-  - The coordinator can send follow-ups to a specialist it already called.
-  - All agents share one sandbox and file system, so the shared plan can be
-    a plan.json file.
+Built on Bun + TypeScript; the repo's Python scripts are reference only.
+The repo's coordinator-plus-specialists setup maps onto Managed Agents
+multiagent sessions. Checked against the Managed Agents docs:
+  - One coordinator (the maitre d') with five predefined specialists.
+  - Specialist threads are persistent, so follow-ups and draft reviews keep
+    their history.
+  - The session stream carries the text of every message to and from a
+    specialist, which is what the live feed shows.
   - Only one level: specialists cannot call their own sub-agents.
+  - The draft travels as a message (the draft card), not a shared file, so
+    the specialists need no tools.
 
-Note: create_coordinator.py currently tells the coordinator "accept it, don't
-second-guess". The coordinator prompt has to change so the maitre d' actively
-looks for clashes, sends follow-ups and runs the approval loop.
-
-
-------------------------------------------------------------------------------
-3. THE AGENTS: ONE COORDINATOR, FIVE SPECIALISTS
-------------------------------------------------------------------------------
-
-Each specialist owns one lane and one skill. Their reports clash, the
-maitre d' settles it.
-
-  Maitre d'               Coordinator. Briefs every agent, spots clashes,
-                          sends agents back for more, sends the plan round
-                          until everyone approves, makes the final call.
-                          Builds the Word doc with the docx skill.
-                          Calm, British, slightly tired.
-  Chef, Wine & Allergy    Skill: menu-wine-and-diet. Menu, what to prep the
-                          day before, wine and alcohol-free pairings, every
-                          diet and allergy. Allergies are a hard limit.
-                          Ambitious. Always wants a souffle.
-  Seating & Talk          Skill: guest-dynamics. Seating chart from the guest
-                          graph, plus what to ask and what to avoid for each
-                          guest. Plays the table like chess.
-  Kitchen Clock           Skill: kitchen-timeline. Works back from arrival
-                          time: oven slots, burner clashes, when to start each
-                          dish. Panics constantly.
-  Budget                  Skill: shopping-and-budget. Shopping list by store
-                          aisle, prices, cost per head, the hard spending
-                          limit. Kills the Chef's dreams.
-  Entertainer             Skill: vibe-and-games. Playlist in three acts,
-                          lighting cues, one icebreaker game, and the toast.
-                          Very confident. Has a playlist for everything.
-
-  Stretch: Chaos Agent    The template's critic sub-agent. Throws disasters
-                          at the plan: cancellations, a broken oven, a
-                          surprise guest. The demo star.
+A second engine runs the same roster, prompts and loop on the plain
+Messages API with our code as the hub. Both are live; the faster one is the
+stage engine.
 
 
 ------------------------------------------------------------------------------
-4. WHAT GOES IN: ONE MESSAGE FROM THE HOST
+2. THE CABINET: A MAITRE D' AND FIVE SPECIALISTS
 ------------------------------------------------------------------------------
 
-The host types or says it the way they'd tell a friend: guests, diets, who
-clashes, budget, kitchen. The maitre d' turns it into a guest graph, and asks
-one or two follow-up questions if something is missing.
+Each specialist owns one slice of the plan and has a clear bias. Their
+reports clash, the maitre d' settles it, and the demo gets funnier.
+
+  Maitre d'       Orchestrator. Briefs everyone, spots clashes, sends agents
+                  back, drafts, collects votes, makes the final call, writes
+                  the toast and builds the PDF. Calm, British, slightly
+                  tired.
+  Chef            Menu, techniques, what can be prepped the day before,
+                  every allergy and diet restriction, and the drinks (one
+                  wine and one non-alcoholic pairing per course). Ambitious
+                  showman with a strict food-safety conscience: always wants
+                  a showpiece, never misses butter in the pastry.
+                  Absorbed: the Diet Restriction Agent and the wine-pairing
+                  agent. Blocks on: allergies and diets.
+  Seating         Seating chart from the guest graph (feuding guests apart,
+                  friends together, the boss on the host's right), one
+                  conversation card per guest (opener, ask, avoid) and
+                  icebreakers. Plays the table like chess, gossips like a
+                  diplomat. Absorbed: the Seating Strategist and the
+                  Conversation Curator. Blocks on: known tensions.
+  Scheduler       The whole evening by the minute: shopping and prep the day
+                  before, cleaning and table setup, oven and hob slots,
+                  arrival, each course, playlist changes, the toast,
+                  wind-down. Worries about all of it. Absorbed: the Kitchen
+                  Clock. Blocks on: oven time.
+  Budget          Shopping list grouped by aisle and store, cost per head,
+                  drinks included, from a fixed price table. Cheerfully
+                  kills the Chef's dreams. Absorbed: the old shopping-and-
+                  cost agent. Blocks on: budget.
+  Entertainment   Three-act playlist with lighting cues, and with a theme, a
+                  character role for every guest. Very confident. Has
+                  opinions about everything else and is told they don't
+                  count. Blocks only if it spots one of the four hard
+                  limits.
+
+
+------------------------------------------------------------------------------
+3. WHAT GOES IN: A GUEST GRAPH
+------------------------------------------------------------------------------
+
+Free text in. The first pass extracts who's coming, what they can eat, who
+they clash with and who they click with. Any brief works, not only this
+one: a missing budget or a missing name is filled with a default.
 
 Sample brief:
-  "8 people Saturday. Emily is vegan and just got dumped. Mike and Brian
-  don't talk since the football argument. My boss is coming, so I want to
-  impress. Budget $120. I have one oven and I'm a mediocre cook."
+  "8 people Saturday, me included. Elira is vegan and just got dumped.
+  Marko and Arben don't talk since the football argument. My boss is
+  coming, so I want to impress. Dea is Elira's best friend. Gent's startup
+  just failed and Lina is the only one he's told. Budget EUR 120. I have
+  one oven and I'm a mediocre cook."
 
-Sample guests:
-  Emily     vegan · just got dumped · bond: Jess
-  Mike      loves football · tension: Brian
-  Brian     loud storyteller · tension: Mike
-  The boss  host wants to impress
-  Greg      startup just failed · bond: Lauren
-
-
-------------------------------------------------------------------------------
-5. WHAT COMES OUT: ONE WORD DOC
-------------------------------------------------------------------------------
-
-  Menu                     Three courses, each with a difficulty rating for
-                           you and what to prep the day before.
-  Seating chart            The table, with the reasoning behind every seat.
-  Conversation cards       One card per guest: what to ask, what to avoid.
-  Kitchen timeline         Minute by minute from 15:00 to dessert.
-  Shopping list and wine   Grouped by store aisle, with prices and pairings.
-  Playlist and party game  Music in three acts, lighting cues, one icebreaker.
-  The toast                Thirty seconds for when you raise a glass.
+Sample guests (8 including the host):
+  Host      mediocre cook · one oven · wants to impress the boss
+  Elira     vegan · just got dumped · bond: Dea
+  Marko     tension: Arben (the football argument)
+  Arben     tension: Marko
+  The boss  host wants to impress · seat of honour
+  Dea       Elira's best friend · bond: Elira
+  Gent      startup just failed · only Lina knows · bond: Lina
+  Lina      the one Gent told · bond: Gent
 
 
 ------------------------------------------------------------------------------
-6. SAMPLE LIVE FEED (scripted, shows how the feed will look)
+4. WHAT COMES OUT
+------------------------------------------------------------------------------
+
+  Menu                 Three courses, each with a difficulty rating for you,
+                       what to prep the day before, and a wine and
+                       non-alcoholic pairing.
+  Seating chart        Visual table with the reasoning behind every seat.
+  Conversation cards   One card per guest: what to ask, what to avoid.
+  Evening schedule     The whole evening, from shopping and prep the day
+                       before through arrival, each course, the toast and
+                       wind-down, with oven and hob slots and alarms.
+  Shopping list        Grouped by store aisle, with prices, total and cost
+                       per head.
+  Playlist             Three acts: arrival, mains, dessert.
+  The toast            Thirty seconds, in your voice, for when you raise a
+                       glass.
+
+Delivery:
+  Party plan PDF       All seven outputs in one printable document, built by
+                       the maitre d' once the plan is approved. Print to PDF
+                       from the plan view always works as well.
+
+
+------------------------------------------------------------------------------
+5. SAMPLE LIVE FEED (illustrative; the real feed is live)
 ------------------------------------------------------------------------------
 
 BRIEF
-  Maitre d' -> all      Brief: 8 guests Saturday, $120 all in, one oven, host
-                        is a mediocre cook. Emily is vegan. Mike and Brian
-                        aren't speaking. Boss to impress. Report back.
+  Maitre d' -> all     Briefing the cabinet at once: eight at the table,
+                       EUR 120, one oven, a mediocre cook. Elira is vegan,
+                       Marko and Arben are feuding, the boss needs
+                       impressing, and Gent's news stays private.
 
 REPORTS IN (in parallel)
-  Chef, Wine & Allergy  Beef Wellington for the table, plus a separate vegan
-                        main for Emily. The boss will be impressed.
-  Seating & Talk        Mike and Brian at opposite corners. Emily next to
-                        Jess. Boss on the host's right. Nobody asks Greg about
-                        work; his startup just failed.
-  Kitchen Clock         Guests at 19:30. The oven fits one main, 18:00 to
-                        19:15. Two mains won't fit.
-  Entertainer           Bossa nova on arrival, Motown for mains, slow jazz for
-                        dessert. Candles after the starter. Icebreaker: two
-                        truths and a lie.
-  Budget                Hard limit: $120 for everything, wine included. The
-                        main can't cost more than $40.
-
-CLASH
-  Maitre d'             Clash: two mains, one oven slot, and beef alone breaks
-                        the $40 cap.
+  Entertainment        Three acts: hot club jazz at the door, chanson for
+                       the mains, slow jazz for dessert. 1920s Paris, and
+                       everyone gets a role. You're welcome.
+  Budget               EUR 120 for eight is EUR 15 a head. Drinks take
+                       about EUR 40 of that. Any main over EUR 40 breaks
+                       the budget.
+  Seating              Marko and Arben three seats apart, never facing.
+                       Elira next to Dea. The boss on your right, Lina
+                       beside him. Nobody asks Gent about work.
+  Scheduler            One oven, one slot: the main goes in at 19:05 and
+                       comes out at 19:50. Nothing else roasts then.
+                       Starter 19:30, main 20:00.
+  Chef                 Beef Wellington. The boss will be impressed. Elira
+                       gets her own mushroom Wellington, no butter anywhere
+                       near it.
 
 FOLLOW-UP
-  Maitre d' -> Chef     Back to you: one main for everyone. Vegan, under $40,
-                        one oven slot.
-  Chef, Wine & Allergy  Mushroom Wellington for all eight. Vegan, $34, one
-                        oven slot. Pair it with a light Pinot Noir, three
-                        bottles, plus sparkling elderflower.
+  Maitre d'            Clash. Chef's beef runs about EUR 68 against
+                       Budget's EUR 40 ceiling for the main, and two
+                       Wellingtons need two oven slots when Scheduler has
+                       one, 19:05 to 19:50.
+  Maitre d' -> Chef    Again: one main for everyone. Vegan, under EUR 40,
+                       one 45-minute oven slot, and not the lentil curry
+                       Elira had last time.
+  Chef                 Mushroom and chestnut Wellington for all eight.
+                       Still a showpiece. One tray, 45 minutes.
+  Maitre d'            Ruling: mushroom and chestnut Wellington for
+                       everyone. Pepper soup to start, chocolate pots to
+                       finish.
+  Maitre d' -> Budget     Cost the ruled menu and drinks for eight.
+  Maitre d' -> Scheduler  Schedule the ruled menu. Guests at 19:00.
+  Budget               Total EUR 104. EUR 13 a head. EUR 16 to spare.
+  Scheduler            Full evening. Wellington in at 19:05, out at 19:50,
+                       on plates at 20:00. Soup on the hob at 19:20.
+                       Dessert at 20:45.
 
-FOLLOW-UPS (in parallel)
-  Maitre d' -> Kitchen Clock, Budget: Schedule it and cost it.
-  Kitchen Clock         Pastry in at 18:40. Starter plated at 19:45. Dessert
-                        out of the fridge at 20:50.
-  Budget                Wellington $34, Pinot three bottles at $9. Total $104,
-                        $13 a head.
+DRAFT V1
+  Maitre d' -> all     Draft v1 to the whole cabinet. Approve or block:
+                       allergies, budget, oven time and known tensions only.
+  Seating              Approve. Marko and Arben never share an edge or a
+                       sightline. Gent's card stays off work.
+  Budget               Approve. EUR 104 of 120.
+  Scheduler            Approve. One oven slot, 19:05 to 19:50. Tight, but
+                       it works.
+  Entertainment        Approve. I'd have gone bolder on dessert, but taste
+                       doesn't block.
+  Chef                 BLOCKER (allergy). That pastry has butter in it and
+                       Elira is vegan.
 
-ROUND 1: plan v1 sent to all agents
-  Chef, Wine & Allergy  Approve.
-  Seating & Talk        Blocker: v1 puts Greg next to the boss. The boss will
-                        ask about work.
-  Kitchen Clock         Approve.
-  Budget                Approve.
-  Entertainer           Approve.
-  Maitre d'             Fixed: Greg swaps seats with Lauren.
+REVISE
+  Maitre d' -> Budget  Chef blocks on allergy: the shopping list has
+                       all-butter puff pastry. Swap it for vegan puff pastry
+                       and recost.
+  Budget               Swapped to vegan puff pastry. Total EUR 106.
+                       EUR 13.25 a head. EUR 14 to spare.
 
-ROUND 2: plan v2 sent to all agents
-  All five              Approve.
-  Maitre d'             All five approve. Building the Word doc.
+DRAFT V2
+  Maitre d' -> all     Draft v2. Vegan puff pastry on the list, EUR 106 of
+                       120.
+  Budget, Scheduler,   Approve, approve, approve.
+  Seating
+  Chef                 Approve. Vegan pastry, vegan-fined wine, vegan stock.
+                       Nothing hidden.
+  Entertainment        Approve. Dessert still needs sparklers. Not a
+                       blocker.
 
-STRESS TEST
-  Chaos Agent -> Maitre d'  The boss texts: he's bringing his wife. She's
-                            gluten-free.
-  Maitre d' -> Chef, Seating & Talk, Budget: Only you three: one more guest,
-                        gluten-free.
-  Chef, Wine & Allergy  Gluten-free pastry for everyone, so no one is singled
-                        out. $7 more.
-  Seating & Talk        His wife sits between the boss and Lauren, the
-                        storyteller.
-  Budget                Pastry $7, ninth portion $2. New total $113. Under
-                        budget.
-  Plan v3 sent to all agents -> all five approve.
-  Maitre d'             Plan v3 approved. Doc updated.
+APPROVED
+  Maitre d'            All five approve draft v2. Mushroom Wellington for
+                       eight, EUR 106 of 120, one oven, and nobody asks
+                       Gent about work. Typesetting the party plan.
 
-Other stress tests: the oven dies at 17:30 (re-asks Chef and Kitchen Clock),
-or Mike and Brian make up (re-asks Seating & Talk only).
-
-
-------------------------------------------------------------------------------
-7. EVERY FEATURE, IN PLAIN WORDS
-------------------------------------------------------------------------------
-
-Core is the 60-minute build; stretch uses the template's stretch goals;
-future stays on a slide.
-
-  Guest graph (core)
-    What: the host describes the guests in one message. The maitre d' pulls
-    out diets, allergies, who clashes and who gets along.
-    Why: no forms. The plan starts from the people, not the recipes.
-
-  Coordinator and specialists (core)
-    What: the maitre d' briefs five specialists in parallel. Each owns one
-    lane with its own skill and reports back only to the maitre d'.
-    Why: each part gets an expert, and the work runs at the same time.
-
-  Approval loop (core)
-    What: the maitre d' sends the plan to every agent. Each replies approve
-    or blocker. It fixes blockers and resends, up to 3 rounds.
-    Why: the final plan has been checked by every expert, not just merged.
-
-  Live feed (core)
-    What: reports in, follow-ups out, rulings shown, built on the session's
-    events stream.
-    Why: you see why each choice was made. The visible parallel work is the
-    demo.
-
-  Party plan doc (core)
-    What: a Word doc with menu, seating, conversation cards, timeline,
-    shopping list, playlist, party game and toast.
-    Why: something real to print and stick on the fridge.
-
-  Chaos drills (stretch)
-    What: a critic agent throws a disaster at the plan. The maitre d'
-    re-asks only the agents it affects, then sends the new plan for approval.
-    Why: proves the plan holds up when real life happens.
-
-  Party memory (stretch)
-    What: remembers every dinner: what you served, what got eaten, who
-    clicked.
-    Why: no repeat dishes, better seating each time.
-
-  Live mode (future)
-    What: during the party your phone nudges you: start the risotto now,
-    bring dessert.
-    Why: the host spends time with guests, not with recipes.
-
-  Theme roulette (future)
-    What: "Surprise me" plans a themed night (Southern barbecue, 1920s Paris,
-    murder mystery) with a role for each guest.
-    Why: turns a normal dinner into an event people talk about.
+The evening schedule behind this feed: guests 19:00, Wellington in 19:05,
+starter 19:30, Wellington out 19:50, main served 20:00, dessert 20:45.
 
 
 ------------------------------------------------------------------------------
-8. MVP: THE 60-MINUTE BUILD ON THE SPECIALIST-SWARM TEMPLATE
+6. SIX FEATURES THAT MAKE JUDGES SIT UP
+------------------------------------------------------------------------------
+
+The core is a swarm. The extra features borrow from the other two tracks, so
+the demo covers all three.
+
+  Live mode (always-on track)
+    Phone sits in the kitchen and coaches you quietly through the evening
+    schedule: "Wellington in now. Set 45 minutes." "Soup on, medium heat."
+    Say "the sauce split" and get a fix in ten seconds.
+
+  Party memory (institutional memory track)
+    Remembers every dinner: what you served, what got eaten, who clicked.
+    "You served Elira the lentil curry last time, so not again." Over time
+    it becomes a social CRM for your friendships.
+
+  Approve or block (swarm track)
+    The approval board: one tile per specialist, grey until it votes, green
+    for approve, red for a blocker with the reason. Only allergies, budget,
+    oven time and known tensions can turn a tile red.
+
+  Live feed (swarm track)
+    Reports in, follow-ups out, drafts, votes and rulings shown. This is
+    what people remember from the demo.
+
+  Theme roulette (swarm track)
+    "Surprise me" builds a themed night (Albanian village night, 1920s
+    Paris, murder mystery) with a character role written for each guest.
+
+  Party plan PDF
+    The approved plan as one printable document: cover, menu and drinks,
+    seating, conversation cards, evening schedule, shopping list, playlist,
+    toast.
+
+
+------------------------------------------------------------------------------
+7. MVP: BUILDABLE IN 24 TO 48 HOURS
 ------------------------------------------------------------------------------
 
 Build for real:
-  - create_specialists.py: five specialists: Chef, Wine & Allergy; Seating &
-    Talk; Kitchen Clock; Budget; Entertainer
-  - create_coordinator.py: the maitre d', as coordinator, with the five in
-    its roster
-  - upload_skills.py: one custom skill per specialist: menu-wine-and-diet,
-    guest-dynamics, kitchen-timeline, shopping-and-budget, vibe-and-games
-  - Run script (adapted from run_deal_desk.py): host message in as a file,
-    events stream out, outputs/party-plan.docx at the end
-  - The maitre d' briefs agents in parallel, sends follow-ups to specific
-    agents, and merges everything into one plan object
-  - Approval loop capped at 2 rounds for the build
-  - Live feed: the events stream, shown as reports in, follow-ups out,
-    rulings
-
-Stretch (the template's own stretch goals):
-  - Critic sub-agent -> Chaos Agent for stress tests
-  - Memory across deals -> party memory across dinners
-  - Synthetic MCP for past wins -> a fake store of past dinners
-  - Custom voice skill -> the Entertainer writes the toast in the host's voice
+  - The maitre d' plus five specialists: Chef, Seating, Scheduler, Budget,
+    Entertainment
+  - Free text -> structured guest graph (JSON)
+  - Hub and spoke: the maitre d' briefs all five in parallel, sends
+    follow-ups to specific agents, and the backend assembles one plan from
+    their slices
+  - The approval loop: draft card to all five, approve or block on the four
+    hard limits, targeted revisions, at most five drafts
+  - The party plan PDF, with print to PDF as the fallback
+  - UI: live feed on the left; approval board and the plan building up on
+    the right (menu, seating chart, cards, schedule, shopping, playlist)
 
 Fake or skip:
-  - Prices: a hardcoded price table
-  - Live mode and Theme Roulette: one slide each, as future work
+  - Live voice mode: a phone-frame overlay that plays the schedule and
+    speaks the coach lines in the browser
+  - Shopping prices: hardcoded price table
+  - Spotify: a mocked playlist card
+  - Party memory: seed one previous dinner by hand
 
 To decide as a team:
-  - One model for every agent, or a cheaper model for the specialists?
-  - Round limit: 2 for the demo, 3 in the product?
+  - Stage engine: Managed Agents or the local hub, after the first measured
+    live runs.
+  - Maitre d' on the larger model, or the same model as the specialists, if
+    the run is too slow.
+  - Total demo length, if the slot is a hard three minutes.
 
 Core data structures:
 
   Guest {
     name, diet[], allergies[], vibe,      // "quiet", "storyteller", "needs care"
-    tensions[], bonds[], notes
+    tensions[], bonds[], notes, is_host
   }
 
   Plan {
-    version, menu[], seating[][], timeline[], shopping[], wine[],
-    topics: { [guest]: { ask[], avoid[] } },
-    playlist[], game, toast
+    status, version, draft_version, final_call,
+    approvals: { [agent]: { status, reason, limit, draft_version } },
+    blockers[], constraints, theme,
+    menu[], vetoes[], wine[],             // Chef
+    seating: { seats[] }, topics: { [guest]: { opener, ask[], avoid[] } },
+    icebreakers[],                        // Seating
+    timeline[],                           // Scheduler: the evening schedule
+    shopping: { items[], total, per_head, budget, remaining },  // Budget
+    playlist[],                           // Entertainment (and theme)
+    toast, memory_notes[], rulings[]      // maitre d'
   }
 
-  Report   { agent, section, content, hard_limits[] }
-  FollowUp { to, constraints[] }                 // maitre d' -> one specialist
-  Review   { agent, verdict: "approve" | "blocker", reason }
+  Proposal {
+    agent, change, reason, cost,
+    conflicts[]                           // agents whose constraints it breaks
+  }
 
-  // Loop (maitre d' = coordinator; agents never talk to each other):
-  // 1. brief all specialists in parallel
-  // 2. reports back -> maitre d' spots clashes
-  // 3. follow-ups to specific agents -> merge into Plan v1
-  // 4. send Plan to every agent -> Review[]
-  // 5. any blockers -> fix -> Plan v2 -> repeat (max 3 rounds, then maitre d' decides)
-  // 6. all approve -> docx skill builds outputs/party-plan.docx
+  Verdict {
+    agent, verdict,                       // "approve" | "blocker"
+    limit,                       // "allergy" | "budget" | "oven" | "tension"
+    reason
+  }
 
-
-------------------------------------------------------------------------------
-9. THE THREE-MINUTE DEMO
-------------------------------------------------------------------------------
-
-  0:00  Hook: "Hosting is stressful. Food is the easy part, people are the
-        hard part."
-  0:20  Paste the host's message: the dumped vegan, the feuding pair, the
-        boss.
-  0:40  The events stream comes alive: five threads start in parallel,
-        reports come back, and the maitre d' sends the Chef back: vegan,
-        under $40, one oven slot.
-  1:30  Approval round: plan v1 gets one blocker (Greg next to the boss).
-        v2 goes out, all five approve.
-  1:50  Open the Word doc: seating chart, conversation cards (the avoid list
-        gets a laugh), kitchen timeline.
-  2:20  Stress test: "The boss brings his wife. She's gluten-free." The
-        maitre d' asks only the affected agents again. New total $113, all
-        approve.
-  2:45  Close: "Every expert checked it. You just cook."
+  // Loop: maitre d' briefs every agent in parallel (Guest[] + constraints)
+  //       agents report their slices (agents never talk to each other)
+  //       maitre d' spots conflicts -> follow-up to specific agents
+  //       draft card to all five -> Verdict[] -> revise, max five drafts
+  //       approved -> rulings, toast, memory notes -> party plan PDF
+  //       feed shows every brief, report, follow-up, draft, vote and ruling
 
 
 ------------------------------------------------------------------------------
-10. OPEN ISSUES (not fixed yet)
+8. THE THREE-MINUTE DEMO
 ------------------------------------------------------------------------------
 
-  - Kitchen Clock times don't add up: the main comes out around 19:20 but
-    the starter is plated at 19:45, so the main waits 30+ minutes.
-  - Latency is untested. Five agents, follow-ups and approval rounds may take
-    longer than the demo allows. Keep a recorded run as a backup.
-  - Each approval round calls every agent again: watch time and token cost.
-  - Not yet confirmed: whether a running session accepts a new message
-    mid-run (needed for the live stress test), and whether thread events
-    include the message text (needed to show the feed).
+A real live run, started in the first seconds and narrated while it
+happens. Times are estimates for a two to three minute run; follow the feed,
+not the clock.
+
+  0:00  Type or paste the brief, click Plan. "Food is the easy part. People
+        are the hard part."
+  0:10  The guest graph appears; six chips light up as the maitre d' briefs
+        everyone at once. Introduce the cabinet while they work in parallel.
+  0:30  Five reports land in the feed and the plan starts filling. Read the
+        Chef's showpiece and Budget's ceiling out loud.
+  0:55  A clash is called and one agent is sent back with exact
+        constraints; its slice changes on the right. "Nobody talks to each
+        other. Everything goes through the maitre d'."
+  1:30  Draft v1 goes out. The approval board fills tile by tile. "Only
+        hard limits can block: allergies, budget, oven time, known
+        tensions. Taste never does."
+  2:00  A blocker (if one comes), the fix, the next draft, five green.
+        Narrate whatever the agents actually do.
+  2:30  Approved. Walk the plan: seating chart, conversation cards (the
+        avoid list gets the laugh), evening schedule. The PDF spinner runs
+        in the corner.
+  3:10  Download the party plan PDF if it is ready, otherwise print to PDF.
+        "Next time, it remembers everything."
+
+Nothing is scripted: a live run may approve on draft v1 with no blocker, or
+take three drafts. Both are fine to narrate. The whole demo is about 3 to
+3.5 minutes.
+
+
+------------------------------------------------------------------------------
+9. OPEN ISSUES
+------------------------------------------------------------------------------
+
+Fixed or obsolete:
+  - The budget agent was missing from the MVP list. Fixed: Budget is one of
+    the five specialists.
+  - The boss's guest-graph entry gave away the scripted disaster beat.
+    Obsolete: that beat is gone, and the hint is removed from the input.
+  - The kitchen times didn't add up (the main waited 30+ minutes for the
+    starter). Fixed: one consistent evening (guests 19:00, Wellington in
+    19:05, starter 19:30, Wellington out 19:50, main 20:00, dessert 20:45),
+    and Scheduler blocks on any oven or hob clash.
+  - "Keep a recorded run as a backup." Obsolete: the demo is always a live
+    run, with two independent live engines and print to PDF as fallbacks.
+  - Whether a running session takes a new message mid-run. Answered: it
+    takes one once idle. Used only for the PDF turn.
+  - Whether thread events include the message text. Answered: yes, per the
+    Managed Agents docs. To be confirmed by the first live run.
+
+Still open:
+  - Measured latency of a full live run on each engine (target: two to
+    three minutes to approved).
+  - PDF build time, and how much the PDF skill slows sandbox start.
+  - Multiagent beta access for our workspace, unverified until the first
+    run with the key.
 
 
 Guest names, the brief and the feed are sample content.

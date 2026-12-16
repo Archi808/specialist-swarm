@@ -1,66 +1,62 @@
-# Dinner Party Swarm: mobile web app (mock)
+# It's cooking: mobile web app
 
-Mobile-first front end. It runs on mock data today; the backend plugs in by replacing `api.js`.
+Mobile-first front end for Dinner Party Swarm. Plain HTML, CSS and ES modules: no build step.
+It talks to the Bun backend in `src/` using the contract in `src/shared/contracts.ts`.
 
 ## Run it
 
-```bash
-python3 -m http.server 5173 --directory web
-```
+1. Start the backend (needs [Bun](https://bun.sh); set `ANTHROPIC_API_KEY` for real runs):
 
-Open http://localhost:5173 (or your laptop's IP on the same wifi, from a phone). It must be served over http: ES modules don't load from `file://`. Add `?speed=3` to make the mock run faster.
+   ```bash
+   bun install
+   ANTHROPIC_API_KEY=... bun run src/server.ts      # http://127.0.0.1:8787
+   ```
+
+2. Start the app. It serves `mobile/` and proxies `/api/*` (SSE included) to the backend:
+
+   ```bash
+   python3 mobile/serve.py                           # http://127.0.0.1:5173
+   ```
+
+   Options: `--port 5173`, `--backend http://127.0.0.1:8787` (or `PORT` / `BACKEND` env vars).
+
+Open it on a phone on the same network, or in a desktop browser's mobile view.
+
+## Modes (badge in the top right)
+
+| Badge          | When                                       | What runs                                      |
+|----------------|--------------------------------------------|------------------------------------------------|
+| `Live · local` | backend up with an API key                 | real agents, engine from `/api/config`         |
+| `Replay`       | backend up, no API key                     | backend replays `fixtures/demo_run.jsonl`      |
+| `Offline demo` | backend not reachable                      | the browser plays `fixtures/demo_run.jsonl`    |
+
+Add `?speed=20` to the URL to speed up replays.
 
 ## Screens
 
-- **Host:** one message describing the dinner (type or dictate), plus a sample.
-- **Live:** the maître d' and five specialists, with each one's state (working, done, approved, blocker), and the feed: brief, reports, follow-ups, approval rounds.
-- **Plan:** menu, seating chart, conversation cards, timeline, shopping list (tick items off), vibe (playlist, lighting, game, toast). Stress test and Word doc download.
+- **Host**: the brief (typed, sample, or dictated), plus a "Surprise theme" toggle (`theme: "roulette"`).
+- **Live**: run status, the six agents (working / approved / blocked), and the feed grouped by phase.
+- **Plan**: approval board for the current draft, then tabs: Menu (wine, ruled-out dishes),
+  Seating (table chart, clockwise from the host), Talk (topics, icebreakers), Timeline (day before /
+  on the day), Shopping (by aisle, tick-off saved on the phone), Vibe (theme roles, playlist, toast,
+  rulings). Download PDF when the backend has built it, otherwise Print.
+
+## How it maps to the backend
+
+| App                    | Backend                                         |
+|------------------------|-------------------------------------------------|
+| `api.init()`           | `GET /api/config`                               |
+| `api.start()`          | `POST /api/runs` → `run_id`                     |
+| `api.subscribe()`      | `GET /api/runs/{id}/events` (SSE `Envelope`s)   |
+| PDF button             | `pdf` envelope `url` → `GET /api/runs/{id}/pdf` |
+
+Envelope types handled in `app.js` → `onEnvelope`: `run_status`, `guests`, `feed`, `agent_status`,
+`plan`, `pdf`, `error`. All text from the agents is rendered as text, never HTML.
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `index.html`, `styles.css`, `app.js` | The UI. No build step. |
-| `agents.js` | Agent ids, names, colours. |
-| `api.js` | **The only file the backend needs to replace.** Mock today. |
-| `mock-data.js` | Sample plan, and how the mock changes it on a stress test. Delete once live. |
-
-## Contract for the backend
-
-Keep the four functions `api.js` exports:
-
-| Function | Suggested endpoint |
-|---|---|
-| `start(message)` → `{ id }` | `POST /api/sessions` with `{ message }` |
-| `subscribe(id, onEvent)` → `unsubscribe()` | `GET /api/sessions/:id/events`, Server-Sent Events, one JSON event per message. Keep it open: stress tests stream into the same session. |
-| `stress(id, text)` → `{ ok }` | `POST /api/sessions/:id/stress` with `{ text }` |
-| `docUrl(id)` → URL or `null` | `GET /api/sessions/:id/doc`, returns the .docx |
-
-Agent ids: `maitre`, `chef`, `host`, `clock`, `budget`, `fun`, `chaos`. Display names also work (see `agents.js`).
-
-Events:
-
-```
-{type:"status",  state:"planning"|"reviewing"|"done"|"error"}
-{type:"thread",  agent, state:"running"|"idle"}              // session.thread_created / thread_status_running
-{type:"message", from, to, text, kind}                         // to: agent id, list of ids, or "all"; "" for a ruling
-                 kind: "brief"|"report"|"followup"|"ruling"|"approve"|"blocker"|"chaos"
-{type:"round",   round, version}                               // plan vN sent to all agents
-{type:"plan",    plan}                                         // full plan, shape below
-{type:"done",    version}
-{type:"error",   message}
-```
-
-Rough mapping from the Managed Agents stream in `run_deal_desk.py`: `agent.thread_message_sent` → `message` (kind `brief`/`followup`, from `maitre`), `agent.thread_message_received` → `message` (kind `report`, or `approve`/`blocker` during a round), `session.status_idle` → `done`.
-
-Plan shape (see `mock-data.js` for a full example):
-
-```
-{ version, guests, budget:{limit,total},
-  menu:[{course,dish,difficulty:1-3,prep}], wine:[{name,qty,price,note}],
-  seating:[{name,tag,why}],            // clockwise, starting with "Host"
-  cards:[{guest,ask:[],avoid:[]}],
-  timeline:[{time:"19:25",task,agent}],
-  shopping:[{aisle,items:[{name,price}]}],
-  vibe:{playlist:[{act,style,when}], lighting:[], game:{name,how}, toast} }
-```
+- `index.html`, `styles.css`: layout and the animated logo
+- `app.js`: screens, envelope handling, plan rendering
+- `api.js`: backend client and offline replay
+- `agents.js`: agent names and colours (keys match `AgentKey`)
+- `serve.py`: static server and `/api` proxy

@@ -1,0 +1,6 @@
+node_modules/
+runs/
+web/dist/
+.swarm_ids.json
+.environment_id
+.env

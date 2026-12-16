@@ -1,0 +1,20 @@
+{
+  "name": "dinner-party-swarm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun build web/src/main.ts --outdir web/dist && bun run src/server.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "setup:agents": "bun run scripts/setup-agents.ts",
+    "smoke": "bun run scripts/smoke.ts",
+    "check:fixture": "bun run scripts/check-fixture.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
