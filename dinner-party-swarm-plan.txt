@@ -1,0 +1,291 @@
+DINNER PARTY SWARM
+Hackathon concept, specialist swarm track
+
+Food is the easy part. People are the hard part.
+
+A cabinet of specialist agents plans your dinner: menu, seating, conversation,
+timing. Each one reports to a maitre d' (the orchestrator). The maitre d' spots
+the clashes, sends agents back when it needs more, and makes the call. You
+watch it happen.
+
+You describe your guests the way you'd describe them to a friend. The swarm
+turns that into a guest graph, then a full plan that survives last-minute
+disasters.
+
+  10 specialist agents  ·  7 outputs per dinner  ·  3 min live demo
+
+
+------------------------------------------------------------------------------
+1. HOW IT WORKS: HUB AND SPOKE
+------------------------------------------------------------------------------
+
+Agents never talk to each other. Every message goes through the maitre d'.
+
+  1. The maitre d' briefs every agent at once (in parallel).
+  2. Each agent reports back on its own slice.
+  3. The maitre d' compares the reports and spots clashes.
+  4. If something clashes or is missing, it sends a follow-up to a specific
+     agent with the constraints. That agent remembers its earlier turn.
+  5. The maitre d' merges everything into one plan.
+  6. Stress test: a disaster comes in. The maitre d' re-asks only the agents
+     it affects.
+
+This matches the setup in this repo: one coordinator agent with a roster of
+specialists (create_coordinator.py, create_specialists.py). Checked against
+the Managed Agents multiagent docs:
+  - Up to 20 agents in a roster, so ten fit.
+  - The coordinator can send follow-ups to a specialist it already called.
+  - All agents share one sandbox and file system, so the shared plan can be
+    a plan.json file.
+  - Only one level: specialists cannot call their own sub-agents.
+
+Note: create_coordinator.py currently tells the coordinator "accept it, don't
+second-guess". The coordinator prompt has to change so the maitre d' actively
+looks for clashes and sends follow-ups.
+
+
+------------------------------------------------------------------------------
+2. THE CABINET: TEN AGENTS, TEN PERSONALITIES
+------------------------------------------------------------------------------
+
+Each agent owns one slice of the plan and has a clear bias. Their reports
+clash, the maitre d' settles it, and the demo gets funnier.
+
+  Maitre d'             Orchestrator. Briefs every agent, spots clashes, sends
+                        agents back for more, makes the final call.
+                        Calm, British, slightly tired.
+  Chef                  Menu, techniques, what can be prepped the day before.
+                        Ambitious. Always wants a souffle.
+  Allergy Bouncer       Allergies, diets, religious restrictions. Holds veto
+                        power. Uses the veto ruthlessly.
+  Sommelier             Wine and non-alcoholic pairings for each course.
+                        Snobby, now on a budget.
+  Seating Strategist    Seating chart from the guest graph: exes apart, the shy
+                        guest beside the storyteller. Plays it like chess.
+  Conversation Curator  Openers per guest, topics to avoid, icebreakers per
+                        pair. Gossipy diplomat.
+  Kitchen Clock         Reverse-schedules from arrival time: oven slots, burner
+                        conflicts, when to start the risotto. Panics constantly.
+  Accountant            Shopping list, cost per guest, where to buy.
+                        Kills the Chef's dreams.
+  Vibe DJ               Three-act playlist plus lighting cues. Very confident.
+  Chaos Agent           Stress-tests the plan with cancellations, broken ovens,
+                        surprise +1s. The demo star.
+
+
+------------------------------------------------------------------------------
+3. WHAT GOES IN: A GUEST GRAPH
+------------------------------------------------------------------------------
+
+Free text in. The first pass extracts who's coming, what they can eat, who
+they clash with and who they click with.
+
+Sample brief:
+  "8 people Saturday. Elira is vegan and just got dumped. Marko and Arben
+  don't talk since the football argument. My boss is coming, so I want to
+  impress. Budget EUR 120. I have one oven and I'm a mediocre cook."
+
+Sample guests:
+  Elira     vegan · just got dumped · bond: Dea
+  Marko     loves football · tension: Arben
+  Arben     loud storyteller · tension: Marko
+  The boss  gluten-free wife? · host wants to impress
+  Gent      startup just failed · bond: Lina
+
+
+------------------------------------------------------------------------------
+4. WHAT COMES OUT
+------------------------------------------------------------------------------
+
+  Menu                 Three courses, each with a difficulty rating for you
+                       and what to prep the day before.
+  Seating chart        Visual table with the reasoning behind every seat.
+  Conversation cards   One card per guest: what to ask, what to avoid.
+  Kitchen timeline     Minute by minute from 15:00 to dessert, with alarms.
+  Shopping list        Grouped by store aisle, with prices.
+  Playlist             Three acts: arrival, mains, dessert.
+  The toast            Thirty seconds, in your voice, for when you raise a
+                       glass.
+
+
+------------------------------------------------------------------------------
+5. SAMPLE LIVE FEED (scripted, shows how the feed will look)
+------------------------------------------------------------------------------
+
+BRIEF
+  Maitre d' -> all     Briefing the cabinet at once: eight guests, EUR 120,
+                       one oven, Elira is vegan, Marko and Arben are feuding,
+                       the boss needs impressing.
+
+REPORTS IN (in parallel)
+  Chef                 Beef Wellington. The boss will be impressed.
+  Accountant           EUR 120 for eight is EUR 15 a head. Beef alone runs
+                       about EUR 68. Any main over EUR 40 breaks the budget.
+  Allergy Bouncer      Veto on any meat or dairy main. Elira is vegan.
+  Kitchen Clock        One oven. The main gets one slot, 18:00 to 19:15.
+                       Nothing else roasts then.
+  Seating Strategist   Marko and Arben at opposite corners. Elira next to Dea.
+                       Boss on the host's right.
+  Conversation Curator Gent's startup just failed. Nobody asks "how's work".
+                       Ask him about the hiking trip instead.
+  Vibe DJ              Act one: bossa nova on arrival. Act two: upbeat Balkan
+                       brass for mains. Act three: slow jazz for dessert.
+
+CLASH
+  Maitre d'            Clash. The Chef's beef breaks the budget, the Bouncer's
+                       veto and the oven slot.
+
+FOLLOW-UP
+  Maitre d' -> Chef    Again: one main for everyone. Vegan, under EUR 40, one
+                       oven slot.
+  Chef                 Mushroom Wellington. Still impressive.
+
+RULING
+  Maitre d'            Decided: mushroom Wellington for everyone.
+
+FOLLOW-UPS (in parallel)
+  Maitre d' -> Kitchen Clock: Schedule it.
+  Maitre d' -> Sommelier:     Pair it.
+  Maitre d' -> Accountant:    Cost it.
+  Kitchen Clock        Pastry goes in at 18:40. Starter plated at 19:45.
+                       Dessert out of the fridge at 20:50. Start the timer.
+  Sommelier            A light Pinot Noir for the mushrooms. EUR 9 a bottle,
+                       three bottles. Sparkling elderflower for anyone not
+                       drinking.
+  Accountant           Total EUR 104. EUR 13 per head. EUR 16 to spare.
+
+LOCKED
+  Maitre d'            Plan locked. Seating, menu, timeline and cards are
+                       ready.
+
+STRESS TEST
+  Chaos Agent -> Maitre d'  The boss brings his wife. She's gluten-free.
+  Maitre d'            New guest, gluten-free. Asking only the agents it
+                       affects. -> Allergy Bouncer, Chef, Seating Strategist,
+                       Accountant.
+  Allergy Bouncer      Puff pastry has gluten. Veto unless it's gluten-free.
+  Chef                 Gluten-free vegan puff pastry for everyone. Same dish.
+  Seating Strategist   Nine seats now. She sits between the boss and Lina.
+  Accountant           Gluten-free pastry adds EUR 4, plus EUR 5 for one more
+                       portion. Total EUR 113. About EUR 12.56 per head.
+                       EUR 7 to spare.
+  Maitre d'            Re-planned. Same menu, new pastry, nine seats.
+
+
+------------------------------------------------------------------------------
+6. FIVE FEATURES THAT MAKE JUDGES SIT UP
+------------------------------------------------------------------------------
+
+The core is a swarm. The extra features borrow from the other two tracks, so
+the demo covers all three.
+
+  Live mode (always-on track)
+    Phone sits in the kitchen and coaches you quietly: "Risotto in 4 minutes,
+    start stirring." "Twenty minutes since mains, bring dessert." Say "the
+    sauce split" and get a fix in ten seconds.
+
+  Party memory (institutional memory track)
+    Remembers every dinner: what you served, what got eaten, who clicked.
+    "You served Elira the lentil curry last time." Over time it becomes a
+    social CRM for your friendships.
+
+  Chaos drills (swarm track)
+    One click and the Chaos Agent throws a disaster. The maitre d' re-asks
+    only the agents it affects: Bouncer flags it, Chef swaps a dish,
+    Accountant recosts.
+
+  Live feed (swarm track)
+    Reports in, follow-ups out, rulings shown. This is what people remember
+    from the demo.
+
+  Theme roulette (swarm track)
+    "Surprise me" builds a themed night (Albanian village night, 1920s Paris,
+    murder mystery) with a character role written for each guest.
+
+
+------------------------------------------------------------------------------
+7. MVP: BUILDABLE IN 24 TO 48 HOURS
+------------------------------------------------------------------------------
+
+Build for real:
+  - Orchestrator (maitre d') plus six agents: Chef, Allergy Bouncer,
+    Sommelier, Seating Strategist, Conversation Curator, Kitchen Clock
+  - Chaos Agent if time allows; it carries the demo
+  - Free text -> structured guest graph (JSON)
+  - Hub and spoke: the maitre d' briefs agents in parallel, sends follow-ups
+    to specific agents, and merges everything into one plan object
+  - UI: live feed on the left, plan building up on the right (menu, seating
+    chart, timeline)
+
+Fake or skip:
+  - Live voice mode: a scripted 30-second clip
+  - Shopping prices: hardcoded price table
+  - Spotify: a mocked playlist card
+  - Party memory: seed one previous dinner by hand
+
+To decide as a team:
+  - Build on the specialist-swarm repo as is, or fork it?
+  - One model for every agent, or a cheaper model for the small agents?
+  - Do we ship Theme Roulette, or keep it as a slide?
+
+Core data structures:
+
+  Guest {
+    name, diet[], allergies[], vibe,      // "quiet", "storyteller", "needs care"
+    tensions[], bonds[], notes
+  }
+
+  Plan {
+    menu[], seating[][], timeline[], shopping[],
+    topics: { [guest]: { ask[], avoid[] } },
+    wine[], playlist[], toast
+  }
+
+  Proposal {
+    agent, change, reason, cost,
+    conflicts[]                           // agents whose constraints it breaks
+  }
+
+  // Loop: maitre d' briefs every agent in parallel (Plan + Guest[])
+  //       agents report back -> Proposal[]   (agents never talk to each other)
+  //       maitre d' spots conflicts -> follow-up to specific agents -> merges into Plan
+  //       feed shows every brief, report, follow-up and ruling
+
+
+------------------------------------------------------------------------------
+8. THE THREE-MINUTE DEMO
+------------------------------------------------------------------------------
+
+  0:00  Hook: "Hosting is stressful. Food is the easy part, people are the
+        hard part."
+  0:20  Paste the messy guest description: the dumped vegan, the feuding
+        pair, the boss.
+  0:40  The feed comes alive. Reports land, and the maitre d' sends the Chef
+        back: over budget, a vegan guest, one oven.
+  1:30  Reveal the plan: seating chart, conversation cards (the avoid list
+        gets a laugh), kitchen timeline.
+  2:10  Hit stress test: "The boss brings his wife. She's gluten-free." The
+        maitre d' asks only the affected agents again.
+  2:40  Close: "Next time, it remembers everything. Your dinners get better,
+        and so do your friendships."
+
+
+------------------------------------------------------------------------------
+9. OPEN ISSUES (not fixed yet)
+------------------------------------------------------------------------------
+
+  - The Accountant is missing from the MVP agent list, but the Chef vs.
+    budget moment is the 0:40 highlight of the demo. Add it.
+  - The guest graph already says "gluten-free wife?" for the boss, which
+    gives away the 2:10 stress-test surprise. Remove it from the input.
+  - Kitchen Clock times don't add up: the main comes out around 19:20 but
+    the starter is plated at 19:45, so the main waits 30+ minutes.
+  - Latency is untested. Several agents plus follow-ups may take longer than
+    the 50 seconds the demo allows for the feed. Keep a recorded run as a
+    backup.
+  - Not yet confirmed: whether a running session accepts a new message
+    mid-run (needed for the live stress test), and whether thread events
+    include the message text (needed to show the feed).
+
+
+Guest names, the brief and the feed are sample content.
